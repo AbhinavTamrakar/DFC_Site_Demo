@@ -24,10 +24,14 @@ export function ResultCard({ result, className }: ResultCardProps) {
     <article
       data-reveal
       className={cn(
-        "group relative flex h-full flex-col border-2 border-navy/10 bg-white p-4 transition-all duration-200 hover:-translate-y-1 hover:border-navy hover:shadow-[6px_6px_0_0_#FED406] sm:p-5",
+        "group relative flex h-full flex-col overflow-hidden border-2 border-navy/10 bg-white p-4 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-navy hover:shadow-[7px_7px_0_0_#FED406] sm:p-5",
         className,
       )}
     >
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-royal transition-transform duration-500 ease-out group-hover:scale-x-100"
+      />
       <div className="flex items-center justify-between gap-3">
         <p className="label text-[0.66rem] text-navy/50">
           {result.competition} · {result.season}

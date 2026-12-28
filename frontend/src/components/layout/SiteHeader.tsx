@@ -83,17 +83,18 @@ export function SiteHeader() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative px-3 py-2 font-condensed text-[0.95rem] font-bold uppercase tracking-[0.11em] transition-colors xl:px-3.5",
+                    "group/nav relative px-3 py-2 font-condensed text-[0.95rem] font-bold uppercase tracking-[0.11em] transition-colors duration-300 xl:px-3.5",
                     active ? "text-yellow" : "text-white/75 hover:text-white",
                   )}
                 >
                   {item.label}
-                  {active ? (
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-0 left-1/2 h-1 w-5 -translate-x-1/2 bg-yellow"
-                    />
-                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute bottom-0 left-2 right-2 h-[3px] origin-left bg-yellow transition-transform duration-300 ease-out",
+                      active ? "scale-x-100" : "scale-x-0 group-hover/nav:scale-x-100",
+                    )}
+                  />
                 </Link>
               );
             })}

@@ -26,7 +26,7 @@ const CONNECT_LINKS = [
 export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden bg-navy text-white">
-      <div className="diag-lines pointer-events-none absolute right-0 top-0 h-72 w-1/3 text-white/[0.05]" aria-hidden="true" />
+      <div className="diag-lines diag-flow pointer-events-none absolute right-0 top-0 h-72 w-1/3 text-white/[0.05]" aria-hidden="true" />
       <div className="shell relative pt-14 sm:pt-16 lg:pt-20">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
           <div data-reveal className="lg:col-span-5">

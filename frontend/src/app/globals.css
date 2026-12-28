@@ -119,6 +119,7 @@
   }
 
   .btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -126,6 +127,8 @@
     min-height: 3rem;
     padding: 0.8rem 1.35rem;
     border: 2px solid transparent;
+    overflow: hidden;
+    isolation: isolate;
     font-family: var(--font-condensed);
     font-size: 1rem;
     font-weight: 800;
@@ -135,19 +138,40 @@
     text-transform: uppercase;
     cursor: pointer;
     transition:
-      transform 0.2s ease,
-      background-color 0.2s ease,
-      color 0.2s ease,
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
+      transform 0.35s cubic-bezier(0.2, 0.65, 0.25, 1),
+      background-color 0.3s ease,
+      color 0.3s ease,
+      border-color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  /* Diagonal light sweep that crosses the button on hover / keyboard focus. */
+  .btn::after {
+    content: "";
+    position: absolute;
+    top: -55%;
+    bottom: -55%;
+    left: -20%;
+    z-index: -1;
+    width: 26%;
+    rotate: 16deg;
+    translate: -220% 0;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.62), transparent);
+    transition: translate 0.85s cubic-bezier(0.2, 0.65, 0.25, 1);
+    pointer-events: none;
+  }
+
+  .btn:hover::after,
+  .btn:focus-visible::after {
+    translate: 420% 0;
   }
 
   .btn:hover {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
   }
 
   .btn:active {
-    transform: translateY(0);
+    transform: translateY(-1px);
   }
 
   .btn:disabled,
@@ -320,6 +344,10 @@
     animation-play-state: paused;
   }
 
+  .diag-flow {
+    animation: dfc-diag-flow 18s linear infinite;
+  }
+
   .text-stroke-white {
     -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.75);
     color: transparent;
@@ -335,53 +363,327 @@
   }
 }
 
-/* Scroll reveal (paired with ScrollReveal.tsx). Kept outside @layer so the
-   animation is not overridden by utility transitions on cards. */
+/* -------------------------------------------------------------------------- */
+/* Motion & polish (paired with ScrollReveal.tsx and ScrollProgress.tsx)        */
+/* Kept outside @layer so card hover transitions cannot cancel these effects.  */
+/* -------------------------------------------------------------------------- */
+
+/* Reading progress bar */
+.scroll-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 70;
+  height: 3px;
+  pointer-events: none;
+}
+
+.scroll-progress-bar {
+  display: block;
+  height: 100%;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #fed406, #fff2a6 55%, #fed406);
+  box-shadow:
+    0 0 14px rgba(254, 212, 6, 0.75),
+    0 1px 0 rgba(7, 17, 43, 0.35);
+}
+
+/* Scroll reveal. One keyframe set driven by custom properties so each target
+   can pick its own personality with data-reveal="zoom|tilt|left|right|soft". */
 @keyframes dfc-reveal {
-  from {
+  0% {
     opacity: 0;
-    translate: 0 18px;
+    translate: var(--reveal-x, 0px) var(--reveal-y, 56px);
+    scale: var(--reveal-scale, 0.94);
+    rotate: var(--reveal-rotate, 0deg);
+    filter: blur(var(--reveal-blur, 8px));
   }
-  to {
+  58% {
+    opacity: 1;
+  }
+  100% {
     opacity: 1;
     translate: 0 0;
+    scale: 1;
+    rotate: 0deg;
+    filter: blur(0);
   }
 }
 
 [data-reveal][data-reveal-state="pending"] {
   opacity: 0;
-  translate: 0 18px;
+  translate: var(--reveal-x, 0px) var(--reveal-y, 56px);
+  scale: var(--reveal-scale, 0.94);
+  rotate: var(--reveal-rotate, 0deg);
+  filter: blur(var(--reveal-blur, 8px));
 }
 
 [data-reveal][data-reveal-state="visible"] {
-  animation: dfc-reveal 560ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms)
+  animation: dfc-reveal 1200ms cubic-bezier(0.28, 0.02, 0.2, 1) var(--reveal-delay, 0ms)
     backwards;
 }
 
-[data-reveal][data-reveal-delay="1"] {
-  --reveal-delay: 70ms;
+[data-reveal="zoom"] {
+  --reveal-y: 24px;
+  --reveal-scale: 0.84;
+  --reveal-blur: 10px;
 }
 
-[data-reveal][data-reveal-delay="2"] {
-  --reveal-delay: 140ms;
+[data-reveal="tilt"] {
+  --reveal-y: 64px;
+  --reveal-scale: 0.92;
+  --reveal-rotate: 2.6deg;
+  --reveal-blur: 7px;
 }
 
-[data-reveal][data-reveal-delay="3"] {
-  --reveal-delay: 210ms;
+[data-reveal="left"] {
+  --reveal-x: -48px;
+  --reveal-y: 20px;
+  --reveal-scale: 0.96;
+  --reveal-rotate: -1.6deg;
+  --reveal-blur: 6px;
 }
 
-[data-reveal][data-reveal-delay="4"] {
-  --reveal-delay: 280ms;
+[data-reveal="right"] {
+  --reveal-x: 48px;
+  --reveal-y: 20px;
+  --reveal-scale: 0.96;
+  --reveal-rotate: 1.6deg;
+  --reveal-blur: 6px;
+}
+
+[data-reveal="soft"] {
+  --reveal-y: 30px;
+  --reveal-scale: 1;
+  --reveal-blur: 0px;
+}
+
+/* Sibling stagger filled in by ScrollReveal.tsx when no explicit delay exists. */
+[data-reveal-stagger="1"] {
+  --reveal-delay: 120ms;
+}
+
+[data-reveal-stagger="2"] {
+  --reveal-delay: 240ms;
+}
+
+[data-reveal-stagger="3"] {
+  --reveal-delay: 360ms;
+}
+
+[data-reveal-stagger="4"] {
+  --reveal-delay: 480ms;
+}
+
+[data-reveal-stagger="5"] {
+  --reveal-delay: 600ms;
+}
+
+/* Authored delays override the automatic stagger. */
+[data-reveal-delay="1"] {
+  --reveal-delay: 130ms;
+}
+
+[data-reveal-delay="2"] {
+  --reveal-delay: 260ms;
+}
+
+[data-reveal-delay="3"] {
+  --reveal-delay: 390ms;
+}
+
+[data-reveal-delay="4"] {
+  --reveal-delay: 520ms;
+}
+
+[data-reveal-delay="5"] {
+  --reveal-delay: 650ms;
+}
+
+/* Eyebrow rules draw themselves in when their block appears. */
+@keyframes dfc-line-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.eyebrow > span[aria-hidden="true"] {
+  display: inline-block;
+  transform-origin: left center;
+}
+
+.eyebrow.enter-rise > span[aria-hidden="true"],
+[data-reveal-state="visible"] .eyebrow > span[aria-hidden="true"],
+.enter-rise .eyebrow > span[aria-hidden="true"] {
+  animation: dfc-line-grow 850ms cubic-bezier(0.2, 0.65, 0.25, 1) 280ms both;
+}
+
+/* First-paint entrances for above-the-fold content (hero + page heroes).
+   CSS-only, so content is never left hidden if JavaScript does not run. */
+@keyframes dfc-enter {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+    filter: blur(7px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+
+.enter-rise {
+  animation: dfc-enter 1000ms cubic-bezier(0.2, 0.65, 0.25, 1) both;
+}
+
+.enter-rise[data-enter="1"] {
+  animation-delay: 110ms;
+}
+
+.enter-rise[data-enter="2"] {
+  animation-delay: 220ms;
+}
+
+.enter-rise[data-enter="3"] {
+  animation-delay: 340ms;
+}
+
+.enter-rise[data-enter="4"] {
+  animation-delay: 460ms;
+}
+
+.enter-rise[data-enter="5"] {
+  animation-delay: 580ms;
+}
+
+/* Slow, looping atmosphere pieces. Only translate / scale / opacity animate. */
+@keyframes dfc-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+.float-soft {
+  animation: dfc-float 7s ease-in-out infinite;
+}
+
+.float-soft-delayed {
+  animation: dfc-float 8.5s ease-in-out -2.5s infinite;
+}
+
+@keyframes dfc-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.95;
+    scale: 1.14;
+  }
+}
+
+.ambient-glow {
+  animation: dfc-glow 12s ease-in-out infinite alternate;
+}
+
+@keyframes dfc-drift {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 18px -14px;
+  }
+}
+
+.ambient-drift {
+  animation: dfc-drift 14s ease-in-out infinite alternate;
+}
+
+.ambient-drift-reverse {
+  animation: dfc-drift 18s ease-in-out -4s infinite alternate-reverse;
+}
+
+@keyframes dfc-diag-flow {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 34px 34px;
+  }
+}
+
+/* Diagonal light band that sweeps across an image card on hover. Apply to a
+   relatively positioned, overflow-hidden container inside a .group. */
+.sheen::after {
+  content: "";
+  position: absolute;
+  top: -35%;
+  bottom: -35%;
+  left: -45%;
+  z-index: 20;
+  width: 38%;
+  rotate: 14deg;
+  translate: -70% 0;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.5) 36%,
+    rgba(254, 212, 6, 0.4) 62%,
+    transparent
+  );
+  opacity: 0;
+  transition:
+    translate 900ms cubic-bezier(0.2, 0.65, 0.25, 1),
+    opacity 260ms ease;
+  pointer-events: none;
+}
+
+.group:hover .sheen::after {
+  translate: 430% 0;
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-reveal][data-reveal-state="pending"] {
     opacity: 1;
     translate: none;
+    scale: none;
+    rotate: none;
+    filter: none;
   }
 
   [data-reveal][data-reveal-state="visible"] {
     animation: none;
+  }
+
+  .eyebrow > span[aria-hidden="true"],
+  .eyebrow.enter-rise > span[aria-hidden="true"],
+  [data-reveal-state="visible"] .eyebrow > span[aria-hidden="true"],
+  .enter-rise .eyebrow > span[aria-hidden="true"],
+  .enter-rise,
+  .float-soft,
+  .float-soft-delayed,
+  .ambient-glow,
+  .ambient-drift,
+  .ambient-drift-reverse,
+  .diag-flow,
+  .btn::after,
+  .sheen::after {
+    animation: none;
+  }
+
+  .sheen::after {
+    display: none;
   }
 }
 
@@ -444,6 +746,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

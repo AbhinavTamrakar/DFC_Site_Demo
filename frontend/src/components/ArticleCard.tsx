@@ -14,16 +14,16 @@ export function ArticleCard({ article, className }: ArticleCardProps) {
   return (
     <article
       data-reveal
-      className={`group relative flex h-full flex-col border-2 border-navy/10 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-navy hover:shadow-[8px_8px_0_0_#FED406] ${className ?? ""}`}
+      className={`group relative flex h-full flex-col border-2 border-navy/10 bg-white transition-all duration-300 ease-out hover:-translate-y-1 hover:border-navy hover:shadow-[9px_9px_0_0_#FED406] ${className ?? ""}`}
     >
       <Link href={`/news/${article.slug}`} className="flex h-full flex-col">
-        <div className="relative aspect-[4/5] overflow-hidden bg-royal">
+        <div className="sheen relative aspect-[4/5] overflow-hidden bg-royal">
           <Image
             src={article.image.src}
             alt={article.image.alt}
             fill
             sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="object-cover transition-transform duration-700 ease-out group-hover:-rotate-1 group-hover:scale-[1.09]"
           />
           <span className="absolute left-3 top-3 bg-yellow px-2.5 py-1 font-condensed text-[0.7rem] font-extrabold uppercase tracking-[0.15em] text-navy">
             {article.isSample ? "Sample" : "News"}

@@ -15,7 +15,7 @@ export function Wordmark({ className, compact = false }: WordmarkProps) {
       aria-label="Dhangadhi FC — home"
       className={cn("group inline-flex shrink-0 items-center gap-2.5 sm:gap-3", className)}
     >
-      <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-[3px] bg-yellow sm:h-12 sm:w-12">
+      <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-[3px] bg-yellow transition-transform duration-500 ease-out group-hover:-rotate-6 group-hover:scale-105 sm:h-12 sm:w-12">
         <Image
           src="/images/crest.png"
           alt=""

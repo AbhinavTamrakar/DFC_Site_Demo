@@ -238,7 +238,8 @@ To see a real matchday popup in mock mode, add a `Match` for today to `matches` 
     │   ├── matchday/            # MatchdayPopup (client, mounted once in layout)
     │   ├── shop/                # AddToCartForm, CartView, CheckoutForm, TrackOrderView
     │   ├── ContactForm.tsx
-    │   ├── ScrollReveal.tsx     # Sitewide scroll-reveal observer (client)
+    │   ├── ScrollReveal.tsx     # Sitewide scroll-reveal observer + stagger (client)
+    │   ├── ScrollProgress.tsx   # Yellow reading-progress bar (client)
     │   ├── PageHero.tsx  PageLoading.tsx  EmptyState.tsx  ErrorNotice.tsx
     │   ├── ArticleCard.tsx  ProductCard.tsx  ResultCard.tsx
     │   ├── BrushStripes.tsx  TickerBand.tsx  PlayerSilhouette.tsx  Wordmark.tsx  icons.tsx
@@ -310,9 +311,12 @@ with REST responses using the `{ data }` / `{ error: { code, message, details? }
 - Matchday popup is an accessible modal dialog: Escape, close button and backdrop dismiss it,
   Tab is trapped inside, and focus returns to the previously focused element.
 - Scroll-reveal animations only apply below the fold, stay visible without JavaScript or if the
-  observer fails, and never hide content already in view.
-- `prefers-reduced-motion` disables ticker/marquee animations, scroll-reveal and popup entrance
-  animations, and smooth scrolling.
+  observer fails, and never hide content already in view. They run for 1.2s with a blur/scale/rise
+  entrance, per-sibling stagger, and `left` / `right` / `tilt` / `zoom` variants; hero content,
+  floating accents, button sweeps, card sheens, ambient background drift and the reading-progress
+  bar add polish without changing content.
+- `prefers-reduced-motion` disables ticker/marquee animations, scroll-reveal, hero entrances,
+  floating/ambient loops, sheen sweeps, popup entrance animations, and smooth scrolling.
 - All interactive controls meet comfortable touch-target sizes; no hover-only functionality.
 
 ---

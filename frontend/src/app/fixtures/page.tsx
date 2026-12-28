@@ -210,8 +210,8 @@ export default async function FixturesPage() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10"
         >
-          <div className="absolute -right-24 top-0 h-full w-1/3 rotate-12 bg-white/25" />
-          <div className="dot-grid absolute bottom-6 left-[4%] h-32 w-44 text-navy/20" />
+          <div className="ambient-drift absolute -right-24 top-0 h-full w-1/3 rotate-12 bg-white/25" />
+          <div className="dot-grid ambient-drift-reverse absolute bottom-6 left-[4%] h-32 w-44 text-navy/20" />
         </div>
 
         <div className="shell relative">

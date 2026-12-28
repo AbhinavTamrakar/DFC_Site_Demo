@@ -22,13 +22,13 @@ export function ProductCard({ product, className, dense = false }: ProductCardPr
       className={`group flex h-full flex-col ${className ?? ""}`}
       aria-label={`${product.name}, ${formatNpr(product.price)}${soldOut ? ", sold out" : ""}`}
     >
-      <div className="relative aspect-[4/5] overflow-hidden border-2 border-navy/10 bg-white transition-all duration-200 group-hover:-translate-y-1 group-hover:border-navy group-hover:shadow-[7px_7px_0_0_#FED406]">
+      <div className="sheen relative aspect-[4/5] overflow-hidden border-2 border-navy/10 bg-white transition-all duration-300 ease-out group-hover:-translate-y-1 group-hover:border-navy group-hover:shadow-[8px_8px_0_0_#FED406]">
         <Image
           src={product.imageUrl}
           alt={product.imageAlt}
           fill
           sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 50vw"
-          className="object-contain p-2.5 transition-transform duration-500 group-hover:scale-[1.04] sm:p-5"
+          className="object-contain p-2.5 transition-transform duration-700 ease-out group-hover:-rotate-2 group-hover:scale-[1.09] sm:p-5"
         />
         {soldOut ? (
           <span className="absolute left-2 top-2 bg-navy px-2 py-1 font-condensed text-[0.66rem] font-extrabold uppercase tracking-[0.14em] text-yellow">

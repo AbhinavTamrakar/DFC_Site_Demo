@@ -11,10 +11,13 @@ const REVEAL_SELECTOR = "[data-reveal]";
  * from a layout-level effect would otherwise trip hydration checks.
  */
 const STATE_ATTR = "data-reveal-state";
+const STAGGER_ATTR = "data-reveal-stagger";
+const DELAY_ATTR = "data-reveal-delay";
 const PENDING = "pending";
 const VISIBLE = "visible";
 const READY = "ready";
 const HYDRATION_GRACE_MS = 1500;
+const MAX_AUTO_STAGGER = 5;
 
 function isHydrated(element: Element): boolean {
   // React attaches internal props/fiber keys to every host node it hydrates.
@@ -24,6 +27,20 @@ function isHydrated(element: Element): boolean {
   return keys.some(
     (key) => key.startsWith("__reactProps$") || key.startsWith("__reactFiber$"),
   );
+}
+
+/**
+ * Position among reveal-able siblings. Connected grids/cards then cascade in
+ * one after another instead of all firing on the same frame.
+ */
+function getSiblingStagger(element: Element): number {
+  let index = 0;
+  let sibling = element.previousElementSibling;
+  while (sibling && index < MAX_AUTO_STAGGER) {
+    if (sibling.hasAttribute("data-reveal")) index += 1;
+    sibling = sibling.previousElementSibling;
+  }
+  return index;
 }
 
 /**
@@ -42,12 +59,14 @@ export function ScrollReveal() {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const supportsObserver = typeof IntersectionObserver !== "undefined";
     const tracked = new WeakSet<Element>();
+    const pendingElements = new Set<Element>();
     const startedAt = performance.now();
     let observer: IntersectionObserver | null = null;
     let frame = 0;
     let stopped = false;
 
     const show = (element: Element, animate: boolean) => {
+      pendingElements.delete(element);
       element.setAttribute(STATE_ATTR, animate ? VISIBLE : READY);
       observer?.unobserve(element);
     };
@@ -61,7 +80,7 @@ export function ScrollReveal() {
             }
           }
         },
-        { rootMargin: "0px", threshold: 0 },
+        { rootMargin: "0px", threshold: 0.05 },
       );
     }
 
@@ -87,6 +106,14 @@ export function ScrollReveal() {
         return;
       }
 
+      if (!element.hasAttribute(DELAY_ATTR)) {
+        const stagger = getSiblingStagger(element);
+        if (stagger > 0) {
+          element.setAttribute(STAGGER_ATTR, String(stagger));
+        }
+      }
+
+      pendingElements.add(element);
       element.setAttribute(STATE_ATTR, PENDING);
       observer?.observe(element);
     };
@@ -133,18 +160,20 @@ export function ScrollReveal() {
     mutationObserver.observe(document.body, { childList: true, subtree: true });
 
     const onMotionChange = () => {
-      if (!reducedMotion.matches) return;
-      document
-        .querySelectorAll(`${REVEAL_SELECTOR}[${STATE_ATTR}="${PENDING}"]`)
-        .forEach((element) => show(element, false));
+      if (!reducedMotion.matches || pendingElements.size === 0) return;
+      [...pendingElements].forEach((element) => show(element, false));
     };
     reducedMotion.addEventListener("change", onMotionChange);
+    // Some embedded browsers update matchMedia matches without emitting the
+    // change event; a light fallback check keeps reduced-motion respected.
+    const motionWatch = window.setInterval(onMotionChange, 300);
 
     requestScan();
 
     return () => {
       stopped = true;
       if (frame) cancelAnimationFrame(frame);
+      window.clearInterval(motionWatch);
       mutationObserver.disconnect();
       observer?.disconnect();
       reducedMotion.removeEventListener("change", onMotionChange);

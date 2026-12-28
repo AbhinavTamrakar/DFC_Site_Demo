@@ -320,8 +320,8 @@ function SquadCard({ player, index }: { player: Player; index: number }) {
     .join(" · ");
 
   return (
-    <article className="group flex h-full flex-col border-2 border-navy/10 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-navy hover:shadow-[6px_6px_0_0_#FED406]">
-      <div className={cn("relative aspect-[4/5] overflow-hidden", theme.bg)}>
+    <article className="group flex h-full flex-col border-2 border-navy/10 bg-white transition-all duration-300 ease-out hover:-translate-y-1 hover:border-navy hover:shadow-[7px_7px_0_0_#FED406]">
+      <div className={cn("sheen relative aspect-[4/5] overflow-hidden", theme.bg)}>
         <div aria-hidden="true" className={cn("dot-grid absolute inset-0", theme.dots)} />
         {isHeadline ? (
           <BrushStripes
@@ -331,7 +331,7 @@ function SquadCard({ player, index }: { player: Player; index: number }) {
             )}
           />
         ) : null}
-        <div className="absolute inset-x-0 bottom-0 top-4 mx-auto w-[88%]">
+        <div className="absolute inset-x-0 bottom-0 top-4 mx-auto w-[88%] transition-transform duration-700 ease-out group-hover:scale-[1.06]">
           <PlayerSilhouette jersey={theme.jersey} />
         </div>
         {isHeadline ? (

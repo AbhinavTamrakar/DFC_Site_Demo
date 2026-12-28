@@ -14,6 +14,7 @@ import "@fontsource/barlow/600.css";
 import "@fontsource/barlow/700.css";
 import "./globals.css";
 
+import { ScrollProgress } from "@/components/ScrollProgress";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           </a>
           <AnnouncementBar />
           <SiteHeader />
+          <ScrollProgress />
           <main id="main-content" className="min-h-[60vh]">
             {children}
           </main>
