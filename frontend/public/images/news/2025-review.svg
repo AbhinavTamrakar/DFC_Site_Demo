@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1250" fill="none">
+  <title>Dhangadhi FC 2025 league stage review</title>
+  <defs>
+    <pattern id="dots-dark" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.8" fill="#07112B" opacity=".18"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="1250" fill="#FED406"/>
+  <rect width="1000" height="420" fill="url(#dots-dark)"/>
+
+  <!-- Blue graphic shapes -->
+  <path d="M1000 560 L1000 1250 L520 1250 Z" fill="#104B8F"/>
+  <path d="M1000 760 L1000 1250 L760 1250 Z" fill="#07112B"/>
+
+  <!-- Header -->
+  <rect x="64" y="70" width="58" height="10" fill="#07112B"/>
+  <text x="140" y="84" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="26" fill="#07112B" letter-spacing="6">DHANGADHI FC</text>
+  <text x="140" y="118" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" fill="#104B8F" letter-spacing="4">MATCHDAY / 2025 REVIEW</text>
+
+  <!-- Big year -->
+  <text x="48" y="510" font-family="Impact, 'Arial Black', sans-serif" font-size="340" fill="#07112B" letter-spacing="2">2025</text>
+  <text x="60" y="632" font-family="Impact, 'Arial Black', sans-serif" font-size="122" fill="#104B8F" letter-spacing="1">LEAGUE STAGE</text>
+
+  <text x="64" y="710" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="76" fill="#07112B">the record</text>
+
+  <!-- Record panel -->
+  <rect x="64" y="770" width="566" height="180" fill="#07112B"/>
+  <text x="92" y="838" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="24" fill="#FED406" letter-spacing="5">SIX MATCHES</text>
+  <text x="92" y="916" font-family="Impact, 'Arial Black', sans-serif" font-size="92" fill="#FFFFFF" letter-spacing="1">3W · 2D · 1L</text>
+
+  <text x="64" y="1046" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="28" fill="#07112B" letter-spacing="5">NEPAL SUPER LEAGUE</text>
+  <text x="64" y="1088" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="28" fill="#07112B" letter-spacing="5">THIRD PLACE • 2025</text>
+
+  <!-- Brush stripes bottom left -->
+  <g fill="#104B8F" transform="translate(82 1120) skewX(-12)">
+    <rect x="0" y="0" width="16" height="82"/>
+    <rect x="26" y="0" width="10" height="82"/>
+    <rect x="46" y="0" width="26" height="82"/>
+    <rect x="84" y="0" width="12" height="82"/>
+    <rect x="106" y="0" width="30" height="82"/>
+  </g>
+</svg>

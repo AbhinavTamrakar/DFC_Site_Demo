@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <title>Dhangadhi FC cap</title>
+  <defs>
+    <linearGradient id="cap-crown" x1="220" y1="320" x2="580" y2="600" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#123F78"/>
+      <stop offset="1" stop-color="#07112B"/>
+    </linearGradient>
+    <linearGradient id="cap-visor" x1="400" y1="560" x2="400" y2="705" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#104B8F"/>
+      <stop offset="1" stop-color="#0A3164"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="400" cy="800" rx="250" ry="28" fill="#07112B" opacity=".1"/>
+
+  <!-- Crown -->
+  <path d="M198 574 C188 410 272 300 400 292 C528 300 612 410 602 574 C562 610 238 610 198 574 Z" fill="url(#cap-crown)"/>
+
+  <!-- Side seam detail -->
+  <path d="M400 294 C330 372 304 470 302 598" stroke="#FFFFFF" stroke-opacity=".16" stroke-width="5" stroke-linecap="round"/>
+  <path d="M400 294 C470 372 496 470 498 598" stroke="#FFFFFF" stroke-opacity=".16" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Front panel -->
+  <path d="M330 592 C316 452 338 322 400 294 C462 322 484 452 470 592 C430 602 370 602 330 592 Z" fill="#FED406"/>
+  <path d="M400 294 C458 368 470 470 462 596" stroke="#07112B" stroke-opacity=".12" stroke-width="16" stroke-linecap="round"/>
+
+  <!-- Eyelets -->
+  <circle cx="360" cy="350" r="6" fill="#07112B" opacity=".55"/>
+  <circle cx="440" cy="350" r="6" fill="#07112B" opacity=".55"/>
+
+  <!-- Centre mark -->
+  <text x="400" y="472" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="96" fill="#104B8F" letter-spacing="3">DFC</text>
+  <text x="400" y="510" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="19" fill="#07112B" letter-spacing="2.2">DHANGADHI FC</text>
+  <path d="M354 526 H446" stroke="#104B8F" stroke-width="4"/>
+
+  <!-- Top button -->
+  <circle cx="400" cy="288" r="15" fill="#104B8F" stroke="#FED406" stroke-width="5"/>
+
+  <!-- Visor -->
+  <path d="M170 582 C262 634 538 634 630 582 C652 606 655 640 634 666 C516 734 284 734 166 666 C145 640 148 606 170 582 Z" fill="url(#cap-visor)" stroke="#07112B" stroke-width="6"/>
+  <path d="M214 636 C326 680 474 680 586 636" stroke="#FFFFFF" stroke-opacity=".26" stroke-width="6" stroke-linecap="round"/>
+  <path d="M196 676 C314 724 486 724 604 676" stroke="#07112B" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>
+  <path d="M184 596 C268 640 532 640 616 596" stroke="#FFFFFF" stroke-opacity=".18" stroke-width="4" stroke-linecap="round"/>
+</svg>

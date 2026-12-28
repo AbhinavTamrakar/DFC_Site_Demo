@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <title>Dhangadhi FC supporters scarf</title>
+  <defs>
+    <clipPath id="scarf-body">
+      <rect x="130" y="350" width="540" height="300" rx="14"/>
+    </clipPath>
+    <linearGradient id="scarf-shade" x1="400" y1="350" x2="400" y2="650" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity=".16"/>
+      <stop offset=".45" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#07112B" stop-opacity=".22"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="400" cy="790" rx="270" ry="26" fill="#07112B" opacity=".1"/>
+
+  <g transform="rotate(-7 400 500)">
+    <!-- Fringes -->
+    <g fill="#07112B">
+      <rect x="82" y="362" width="52" height="7" rx="2"/><rect x="82" y="386" width="52" height="7" rx="2"/>
+      <rect x="82" y="410" width="52" height="7" rx="2"/><rect x="82" y="434" width="52" height="7" rx="2"/>
+      <rect x="82" y="458" width="52" height="7" rx="2"/><rect x="82" y="482" width="52" height="7" rx="2"/>
+      <rect x="82" y="506" width="52" height="7" rx="2"/><rect x="82" y="530" width="52" height="7" rx="2"/>
+      <rect x="82" y="554" width="52" height="7" rx="2"/><rect x="82" y="578" width="52" height="7" rx="2"/>
+      <rect x="82" y="602" width="52" height="7" rx="2"/><rect x="82" y="626" width="52" height="7" rx="2"/>
+    </g>
+    <g fill="#104B8F">
+      <rect x="666" y="362" width="52" height="7" rx="2"/><rect x="666" y="386" width="52" height="7" rx="2"/>
+      <rect x="666" y="410" width="52" height="7" rx="2"/><rect x="666" y="434" width="52" height="7" rx="2"/>
+      <rect x="666" y="458" width="52" height="7" rx="2"/><rect x="666" y="482" width="52" height="7" rx="2"/>
+      <rect x="666" y="506" width="52" height="7" rx="2"/><rect x="666" y="530" width="52" height="7" rx="2"/>
+      <rect x="666" y="554" width="52" height="7" rx="2"/><rect x="666" y="578" width="52" height="7" rx="2"/>
+      <rect x="666" y="602" width="52" height="7" rx="2"/><rect x="666" y="626" width="52" height="7" rx="2"/>
+    </g>
+
+    <!-- Scarf -->
+    <rect x="130" y="350" width="540" height="300" rx="14" fill="#104B8F"/>
+    <g clip-path="url(#scarf-body)">
+      <rect x="130" y="350" width="58" height="300" fill="#07112B"/>
+      <rect x="188" y="350" width="42" height="300" fill="#FED406"/>
+      <rect x="230" y="350" width="70" height="300" fill="#104B8F"/>
+      <rect x="300" y="350" width="200" height="300" fill="#FED406"/>
+      <rect x="500" y="350" width="70" height="300" fill="#104B8F"/>
+      <rect x="570" y="350" width="42" height="300" fill="#FED406"/>
+      <rect x="612" y="350" width="58" height="300" fill="#07112B"/>
+
+      <!-- Thin accent lines -->
+      <rect x="226" y="350" width="6" height="300" fill="#FFFFFF" opacity=".85"/>
+      <rect x="298" y="350" width="5" height="300" fill="#07112B"/>
+      <rect x="497" y="350" width="5" height="300" fill="#07112B"/>
+      <rect x="568" y="350" width="6" height="300" fill="#FFFFFF" opacity=".85"/>
+
+      <!-- Center lettering -->
+      <text x="400" y="486" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="41" fill="#07112B" letter-spacing=".6">DHANGADHI FC</text>
+      <path d="M330 505 H470" stroke="#07112B" stroke-width="4"/>
+      <text x="400" y="540" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="22" fill="#07112B" letter-spacing="4">EST. 2021</text>
+      <text x="400" y="574" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16" fill="#104B8F" letter-spacing="2.5">FAR-WEST • NEPAL</text>
+
+      <!-- Small stars -->
+      <path d="M330 458 l5 10 11 1 -8 8 2 11 -10 -6 -10 6 2 -11 -8 -8 11 -1z" fill="#104B8F" transform="translate(-104 0)"/>
+      <path d="M330 458 l5 10 11 1 -8 8 2 11 -10 -6 -10 6 2 -11 -8 -8 11 -1z" fill="#104B8F" transform="translate(104 0)"/>
+
+      <!-- Soft shading -->
+      <rect x="130" y="350" width="540" height="300" fill="url(#scarf-shade)"/>
+      <path d="M142 372 C142 361 149 354 160 354 H640" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <rect x="130" y="350" width="540" height="300" rx="14" stroke="#07112B" stroke-width="5"/>
+  </g>
+</svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1250" fill="none">
+  <title>NFL 2027 — fixtures to be announced</title>
+  <defs>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.6" fill="#FFFFFF" opacity=".14"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="1250" fill="#07112B"/>
+  <rect width="1000" height="1250" fill="url(#dots)"/>
+
+  <!-- Diagonal colour blocks -->
+  <path d="M620 0 H1000 V690 L620 452 Z" fill="#104B8F"/>
+  <path d="M790 0 H1000 V460 Z" fill="#0B2C5C"/>
+  <path d="M0 1080 L1000 760 V1250 H0 Z" fill="#FED406"/>
+
+  <!-- Brush stripes -->
+  <g fill="#104B8F" opacity=".9" transform="translate(742 470) rotate(8)">
+    <path d="M0 0 L34 -10 L28 228 L-4 236 Z"/>
+    <path d="M48 -14 L66 -20 L62 232 L44 240 Z"/>
+    <path d="M82 -16 L124 -30 L118 224 L78 236 Z"/>
+    <path d="M140 -30 L158 -36 L154 226 L136 234 Z"/>
+    <path d="M172 -34 L226 -52 L220 222 L168 236 Z"/>
+  </g>
+
+  <!-- Header -->
+  <rect x="64" y="72" width="58" height="10" fill="#FED406"/>
+  <text x="140" y="86" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="26" fill="#FFFFFF" letter-spacing="6">DHANGADHI FC</text>
+  <text x="140" y="120" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" fill="#FED406" letter-spacing="4">CLUB UPDATE / 2027</text>
+
+  <!-- Big type -->
+  <text x="54" y="580" font-family="Impact, 'Arial Black', sans-serif" font-size="360" fill="#FED406" letter-spacing="2">NFL</text>
+  <text x="58" y="860" font-family="Impact, 'Arial Black', sans-serif" font-size="286" fill="#FFFFFF" letter-spacing="2">2027</text>
+
+  <text x="72" y="960" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="82" fill="#FED406">the next chapter</text>
+
+  <!-- Bottom bar -->
+  <text x="64" y="1158" font-family="Impact, 'Arial Black', sans-serif" font-size="68" fill="#07112B" letter-spacing="1">FIXTURES TO BE ANNOUNCED</text>
+  <text x="64" y="1204" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="24" fill="#07112B" letter-spacing="5">NEPAL FOOTBALL LEAGUE • DHANGADHI FC</text>
+</svg>

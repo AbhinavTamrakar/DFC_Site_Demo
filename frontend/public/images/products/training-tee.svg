@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <title>Dhangadhi FC training tee</title>
+  <defs>
+    <clipPath id="tee-body">
+      <path d="M300 200 C335 232 465 232 500 200 L640 268 L592 396 L508 356 L520 818 C470 846 330 846 280 818 L292 356 L208 396 L160 268 Z"/>
+    </clipPath>
+    <linearGradient id="tee-shade" x1="520" y1="300" x2="470" y2="850" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#07112B" stop-opacity="0"/>
+      <stop offset="1" stop-color="#07112B" stop-opacity=".35"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="400" cy="872" rx="232" ry="24" fill="#07112B" opacity=".1"/>
+
+  <path d="M300 200 C335 232 465 232 500 200 L640 268 L592 396 L508 356 L520 818 C470 846 330 846 280 818 L292 356 L208 396 L160 268 Z" fill="#104B8F"/>
+
+  <g clip-path="url(#tee-body)">
+    <!-- Yellow chest slash -->
+    <path d="M246 560 L556 410 L556 492 L246 642 Z" fill="#FED406"/>
+    <path d="M246 658 L556 508 L556 526 L246 676 Z" fill="#FED406"/>
+    <!-- Shading and folds -->
+    <path d="M450 200 L660 270 L600 860 L430 860 Z" fill="url(#tee-shade)"/>
+    <path d="M214 356 C238 360 262 368 280 380" stroke="#FFFFFF" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>
+    <path d="M586 356 C562 360 538 368 520 380" stroke="#07112B" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+    <path d="M318 690 C352 706 420 712 472 696" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="5" stroke-linecap="round"/>
+    <path d="M302 800 C350 818 452 820 498 802" stroke="#07112B" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+    <!-- Hem -->
+    <path d="M296 810 C350 832 454 832 506 810" stroke="#FFFFFF" stroke-opacity=".16" stroke-width="4"/>
+  </g>
+
+  <!-- Collar -->
+  <path d="M302 202 C338 250 462 250 498 202" stroke="#FED406" stroke-width="24" stroke-linecap="round"/>
+  <path d="M302 202 C338 250 462 250 498 202" stroke="#07112B" stroke-opacity=".25" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Sleeve trims -->
+  <path d="M592 396 L508 356" stroke="#FED406" stroke-width="12" stroke-linecap="round"/>
+  <path d="M208 396 L292 356" stroke="#FED406" stroke-width="12" stroke-linecap="round"/>
+
+  <!-- Chest badge -->
+  <path d="M326 302 H380 V345 C380 368 353 380 353 380 C353 380 326 368 326 345 Z" fill="#FED406" stroke="#07112B" stroke-width="5"/>
+  <text x="353" y="340" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="25" fill="#07112B" letter-spacing="1">DFC</text>
+
+  <!-- Brush stripes on lower right -->
+  <g fill="#FED406" opacity=".95">
+    <path d="M446 736 L454 730 L452 796 L444 800 Z"/>
+    <path d="M460 728 L469 723 L467 801 L459 806 Z"/>
+    <path d="M476 722 L487 716 L485 804 L474 810 Z"/>
+    <path d="M492 714 L497 712 L495 808 L490 810 Z"/>
+  </g>
+</svg>

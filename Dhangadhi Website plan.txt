@@ -1,0 +1,2 @@
+Run locally with npm run dev (mock mode is the default; no .env.local needed). 
+Demo order tracking: DFC-DEMO-0001 with phone 9800000000.

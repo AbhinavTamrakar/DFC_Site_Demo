@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <title>Dhangadhi FC mug</title>
+  <defs>
+    <clipPath id="mug-body">
+      <path d="M250 352 H552 L538 742 C535 786 494 806 401 806 C308 806 267 786 264 742 Z"/>
+    </clipPath>
+    <linearGradient id="mug-shade" x1="480" y1="360" x2="530" y2="800" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#07112B" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#07112B" stop-opacity=".24"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="405" cy="826" rx="214" ry="24" fill="#07112B" opacity=".1"/>
+
+  <!-- Handle -->
+  <path d="M528 444 C678 432 690 664 532 674" stroke="#104B8F" stroke-width="48" stroke-linecap="round"/>
+  <path d="M536 458 C642 452 652 626 538 646" stroke="#FFFFFF" stroke-opacity=".2" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Body -->
+  <path d="M250 352 H552 L538 742 C535 786 494 806 401 806 C308 806 267 786 264 742 Z" fill="#FED406"/>
+
+  <g clip-path="url(#mug-body)">
+    <!-- Navy band -->
+    <rect x="240" y="494" width="330" height="166" fill="#07112B"/>
+    <rect x="240" y="494" width="330" height="8" fill="#FFFFFF" opacity=".9"/>
+    <rect x="240" y="652" width="330" height="8" fill="#FFFFFF" opacity=".9"/>
+
+    <text x="400" y="552" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="58" fill="#FED406" letter-spacing="1.5">DHANGADHI</text>
+    <text x="400" y="590" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="25" fill="#FFFFFF" letter-spacing="6">FOOTBALL CLUB</text>
+    <text x="400" y="628" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="21" fill="#FED406" letter-spacing="3.5">EST. 2021 • NEPAL</text>
+
+    <!-- Shading and highlight -->
+    <path d="M464 352 H560 V814 H450 Z" fill="url(#mug-shade)"/>
+    <rect x="288" y="380" width="22" height="390" rx="11" fill="#FFFFFF" opacity=".22"/>
+
+    <!-- Bottom curve accent -->
+    <path d="M268 764 C320 792 480 792 534 764" stroke="#07112B" stroke-opacity=".2" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Rim -->
+  <ellipse cx="401" cy="352" rx="151" ry="39" fill="#FFE047"/>
+  <ellipse cx="401" cy="352" rx="151" ry="39" stroke="#07112B" stroke-width="6"/>
+  <ellipse cx="401" cy="354" rx="128" ry="26" fill="#07112B"/>
+  <path d="M282 344 C322 322 478 322 520 344" stroke="#FFFFFF" stroke-opacity=".38" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Body outline -->
+  <path d="M250 352 L538 742 C535 786 494 806 401 806 C308 806 267 786 264 742 L250 352" stroke="#07112B" stroke-width="6" stroke-linejoin="round"/>
+</svg>

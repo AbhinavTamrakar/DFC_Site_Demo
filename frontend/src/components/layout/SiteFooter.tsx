@@ -1,0 +1,135 @@
+import Link from "next/link";
+import { ArrowUpRight, MapPin } from "lucide-react";
+import { Wordmark } from "@/components/Wordmark";
+import { InstagramIcon } from "@/components/icons";
+
+const CLUB_LINKS = [
+  { href: "/club", label: "Our story" },
+  { href: "/squad", label: "2027 squad" },
+  { href: "/fixtures", label: "Fixtures & results" },
+  { href: "/news", label: "News" },
+];
+
+const STORE_LINKS = [
+  { href: "/shop", label: "Shop all" },
+  { href: "/cart", label: "Your bag" },
+  { href: "/track-order", label: "Track order" },
+  { href: "/delivery-returns", label: "Delivery & Returns" },
+];
+
+const CONNECT_LINKS = [
+  { href: "/contact", label: "Contact" },
+  { href: "/contact?topic=partnership", label: "Become a partner" },
+  { href: "/privacy", label: "Privacy" },
+];
+
+export function SiteFooter() {
+  return (
+    <footer className="relative overflow-hidden bg-navy text-white">
+      <div className="diag-lines pointer-events-none absolute right-0 top-0 h-72 w-1/3 text-white/[0.05]" aria-hidden="true" />
+      <div className="shell relative pt-14 sm:pt-16 lg:pt-20">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
+          <div data-reveal className="lg:col-span-5">
+            <Wordmark />
+            <p className="mt-5 max-w-sm text-[0.98rem] leading-relaxed text-white/65">
+              The yellow-and-blue club of Dhangadhi and Sudurpashchim Province. Two-time Nepal
+              Super League runners-up, building towards NFL 2027.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <a
+                href="https://www.instagram.com/dhangadhifc/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center gap-2 border-2 border-white/20 px-4 font-condensed text-sm font-bold uppercase tracking-[0.12em] text-white transition-colors hover:border-yellow hover:text-yellow"
+              >
+                <InstagramIcon className="h-4 w-4" />
+                @dhangadhifc
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <Link href="/contact?topic=partnership" className="btn btn-yellow min-h-11 px-4 text-sm">
+                Become a partner
+              </Link>
+            </div>
+            <p className="mt-5 flex items-start gap-2 text-sm text-white/55">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-yellow" aria-hidden="true" />
+              Dhangadhi, Sudurpashchim Province, Nepal
+            </p>
+          </div>
+
+          <div data-reveal data-reveal-delay="1" className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
+            <FooterColumn title="Club" links={CLUB_LINKS} />
+            <FooterColumn title="Store" links={STORE_LINKS} />
+            <FooterColumn title="Connect" links={CONNECT_LINKS} />
+          </div>
+        </div>
+
+        <div data-reveal className="mt-12 grid gap-5 border-t border-white/10 py-7 text-sm text-white/55 md:grid-cols-3">
+          <div>
+            <p className="font-condensed text-xs font-bold uppercase tracking-[0.18em] text-yellow">
+              Delivery
+            </p>
+            <p className="mt-1.5 leading-relaxed">
+              Free inside Kathmandu Valley. Rs 200 for the rest of Nepal (demo).
+            </p>
+          </div>
+          <div>
+            <p className="font-condensed text-xs font-bold uppercase tracking-[0.18em] text-yellow">
+              Payment
+            </p>
+            <p className="mt-1.5 leading-relaxed">
+              eSewa · Khalti · Cash on Delivery. Online payments are demo only.
+            </p>
+          </div>
+          <div>
+            <p className="font-condensed text-xs font-bold uppercase tracking-[0.18em] text-yellow">
+              Please note
+            </p>
+            <p className="mt-1.5 leading-relaxed">
+              Frontend demo. No real orders, payments or deliveries are processed.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2 border-t border-white/10 py-6 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} Dhangadhi FC. Demo storefront.</p>
+          <p className="font-condensed text-[0.72rem] font-semibold uppercase tracking-[0.16em]">
+            Built for the Far-West · Nepal
+          </p>
+        </div>
+      </div>
+
+      <p
+        aria-hidden="true"
+        className="display pointer-events-none mt-2 select-none whitespace-nowrap text-center text-[clamp(3.6rem,13.2vw,13rem)] leading-[0.78] text-white/[0.055]"
+      >
+        DHANGADHI FC
+      </p>
+    </footer>
+  );
+}
+
+function FooterColumn({
+  title,
+  links,
+}: {
+  title: string;
+  links: Array<{ href: string; label: string }>;
+}) {
+  return (
+    <div>
+      <p className="font-condensed text-xs font-bold uppercase tracking-[0.2em] text-yellow">{title}</p>
+      <ul className="mt-4 space-y-2.5">
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link
+              href={link.href}
+              className="text-[0.95rem] text-white/70 transition-colors hover:text-yellow"
+            >
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
