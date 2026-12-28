@@ -89,7 +89,8 @@ typed as the `Services` interface from `src/lib/services/contracts.ts`.
 
 See **[API_CONTRACT.md](./API_CONTRACT.md)** for every endpoint, request/response envelope, sample
 JSON, error codes and the rules the backend owns (prices, stock, delivery fee, payment status,
-order status).
+order status). A matching Laravel + MySQL implementation lives in [`../backend`](../backend/README.md);
+run it locally on `http://localhost:8000/api/v1` and point `.env.local` at it to use REST mode.
 
 ---
 

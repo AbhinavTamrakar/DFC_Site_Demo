@@ -680,9 +680,6 @@
   .btn::after,
   .sheen::after {
     animation: none;
-  }
-
-  .sheen::after {
     display: none;
   }
 }
