@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiException;
 use App\Http\Middleware\ApiResponseHeaders;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureValidJsonBody;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -27,6 +28,10 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: [EnsureValidJsonBody::class],
             append: [ApiResponseHeaders::class],
         );
+
+        $middleware->alias([
+            'admin' => EnsureUserIsAdmin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

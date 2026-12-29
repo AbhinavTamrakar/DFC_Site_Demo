@@ -27,6 +27,7 @@ class ClubProfile extends Model
         'league_title_status',
         'summary',
         'story',
+        'hero_image_url',
     ];
 
     protected function casts(): array

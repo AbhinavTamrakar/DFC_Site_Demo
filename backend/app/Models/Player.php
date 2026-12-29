@@ -21,6 +21,7 @@ class Player extends Model
         'birth_year',
         'birthplace',
         'sort_order',
+        'image_url',
     ];
 
     protected function casts(): array

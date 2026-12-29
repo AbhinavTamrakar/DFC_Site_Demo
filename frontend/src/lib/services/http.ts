@@ -2,8 +2,9 @@ import { API_BASE_URL } from "@/lib/env";
 import { ApiError } from "./errors";
 
 interface RequestOptions {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  token?: string;
   signal?: AbortSignal;
 }
 
@@ -37,7 +38,7 @@ function extractError(payload: unknown, status: number): ApiError {
  * `{ "error": { "code": "...", "message": "..." } }`. See API_CONTRACT.md.
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, signal } = options;
+  const { method = "GET", body, token, signal } = options;
 
   if (!API_BASE_URL) {
     throw new ApiError(
@@ -58,6 +59,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       headers: {
         Accept: "application/json",
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,

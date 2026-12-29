@@ -267,7 +267,7 @@ function MarqueeFeature({ player }: { player: Player }) {
             {initials}
           </span>
           <div className="absolute inset-x-0 bottom-0 top-7 mx-auto w-[90%]">
-            <PlayerSilhouette jersey="yellow" />
+            <PlayerSilhouette jersey="yellow" imageUrl={(player as { image_url?: string | null }).image_url} alt={player.name} />
           </div>
           <span className="absolute bottom-4 left-5 border border-white/25 bg-navy/70 px-2.5 py-1 font-condensed text-[0.66rem] font-bold uppercase tracking-[0.16em] text-yellow backdrop-blur-sm">
             Our marquee
@@ -295,7 +295,7 @@ function CityStarFeature({ player }: { player: Player }) {
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-royal to-[#0B2A57]" />
         <BrushStripes className="absolute right-5 top-5 h-32 w-20 rotate-[8deg] text-yellow/85" />
         <div className="absolute inset-x-0 bottom-0 top-4 mx-auto w-[86%]">
-          <PlayerSilhouette jersey="yellow" />
+          <PlayerSilhouette jersey="yellow" imageUrl={(player as { image_url?: string | null }).image_url} alt={player.name} />
         </div>
       </div>
 
@@ -332,7 +332,7 @@ function SquadCard({ player, index }: { player: Player; index: number }) {
           />
         ) : null}
         <div className="absolute inset-x-0 bottom-0 top-4 mx-auto w-[88%] transition-transform duration-700 ease-out group-hover:scale-[1.06]">
-          <PlayerSilhouette jersey={theme.jersey} />
+          <PlayerSilhouette jersey={theme.jersey} imageUrl={(player as { image_url?: string | null }).image_url} alt={player.name} />
         </div>
         {isHeadline ? (
           <span

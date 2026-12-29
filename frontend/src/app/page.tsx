@@ -26,7 +26,12 @@ export default async function HomePage() {
     api.club.getClub(),
     api.squad.getSquad(),
     api.matches.getResults(),
-    api.matches.getUpcomingSchedule(),
+    api.matches.getUpcomingSchedule().catch(() => ({
+      competition: "Nepal Football League",
+      season: 2027,
+      status: "Fixtures TBA",
+      message: "Upcoming fixtures will be announced soon.",
+    })),
     api.news.listNews(),
     api.shop.listProducts(),
   ]);
@@ -123,7 +128,7 @@ export default async function HomePage() {
           </div>
 
           <div className="enter-rise lg:col-span-5" data-enter="4">
-            <HeroPoster />
+            <HeroPoster imageUrl={(club as { hero_image_url?: string | null }).hero_image_url} />
           </div>
         </div>
       </section>
@@ -548,6 +553,14 @@ export default async function HomePage() {
                   <span className="pt-1 font-condensed text-xs font-bold tracking-[0.18em] text-yellow/70">
                     0{index + 1}
                   </span>
+                  {(backer as { image_url?: string | null }).image_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={String((backer as { image_url?: string | null }).image_url)}
+                      alt={backer.name}
+                      className="h-14 w-14 shrink-0 rounded-full object-cover border border-white/20"
+                    />
+                  )}
                   <div>
                     <h3 className="display text-2xl leading-none text-white sm:text-[1.8rem]">
                       {backer.name}
@@ -598,7 +611,7 @@ export default async function HomePage() {
 /* Local presentational pieces                                                */
 /* -------------------------------------------------------------------------- */
 
-function HeroPoster() {
+function HeroPoster({ imageUrl }: { imageUrl?: string | null }) {
   return (
     <div className="relative mx-auto w-full max-w-[320px] px-3 pb-9 sm:max-w-[370px] lg:max-w-[400px]">
       <div
@@ -615,14 +628,23 @@ function HeroPoster() {
         </div>
 
         <div className="relative mx-auto aspect-square w-[82%] max-w-[270px]">
-          <Image
-            src="/images/crest.png"
-            alt="Dhangadhi FC crest"
-            fill
-            priority
-            sizes="(min-width: 1024px) 270px, 260px"
-            className="object-contain"
-          />
+          {imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={imageUrl}
+              alt="Dhangadhi FC"
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <Image
+              src="/images/crest.png"
+              alt="Dhangadhi FC crest"
+              fill
+              priority
+              sizes="(min-width: 1024px) 270px, 260px"
+              className="object-contain"
+            />
+          )}
         </div>
 
         <div className="relative -mt-1 flex items-end justify-between gap-3 bg-navy px-5 pb-5 pt-4 text-white sm:px-6">
@@ -690,7 +712,7 @@ function MarqueeArt({ player }: { player: Player }) {
             {initials}
           </span>
           <div className="absolute inset-x-0 bottom-0 top-5 mx-auto w-[88%]">
-            <PlayerSilhouette jersey="yellow" />
+            <PlayerSilhouette jersey="yellow" imageUrl={(player as { image_url?: string | null }).image_url} alt={player.name} />
           </div>
         </div>
 
@@ -735,7 +757,7 @@ function CityStarCard({ player }: { player: Player }) {
           <div aria-hidden="true" className="dot-grid absolute inset-0 text-white/15" />
           <BrushStripes className="absolute right-5 top-6 h-32 w-20 rotate-[8deg] text-yellow/80" />
           <div className="absolute inset-x-0 bottom-0 top-5 mx-auto w-[86%]">
-            <PlayerSilhouette jersey="yellow" />
+            <PlayerSilhouette jersey="yellow" imageUrl={(player as { image_url?: string | null }).image_url} alt={player.name} />
           </div>
         </div>
 

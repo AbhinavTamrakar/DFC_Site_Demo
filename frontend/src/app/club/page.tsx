@@ -376,13 +376,23 @@ export default async function ClubPage() {
                   className="border-2 border-navy/10 bg-white p-5 transition-colors hover:border-navy sm:p-6"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-                    <div>
-                      <h3 className="display text-[1.65rem] leading-none text-navy sm:text-[1.9rem]">
-                        {backer.name}
-                      </h3>
-                      <p className="mt-2 max-w-lg text-sm leading-relaxed text-navy/65 sm:text-[0.98rem]">
-                        {backer.description}
-                      </p>
+                    <div className="flex items-start gap-4">
+                      {(backer as { image_url?: string | null }).image_url && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={String((backer as { image_url?: string | null }).image_url)}
+                          alt={backer.name}
+                          className="h-14 w-14 shrink-0 rounded-full object-cover border border-navy/15"
+                        />
+                      )}
+                      <div>
+                        <h3 className="display text-[1.65rem] leading-none text-navy sm:text-[1.9rem]">
+                          {backer.name}
+                        </h3>
+                        <p className="mt-2 max-w-lg text-sm leading-relaxed text-navy/65 sm:text-[0.98rem]">
+                          {backer.description}
+                        </p>
+                      </div>
                     </div>
                     <span className="shrink-0 self-start border border-royal/25 bg-yellow px-3 py-1.5 font-condensed text-[0.68rem] font-bold uppercase tracking-[0.14em] text-navy">
                       {backer.relationship}

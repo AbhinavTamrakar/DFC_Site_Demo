@@ -3,6 +3,8 @@ import { cn } from "@/lib/format";
 interface PlayerSilhouetteProps {
   /** Yellow is the home jersey; blue is an alternate training colour. */
   jersey?: "yellow" | "blue";
+  imageUrl?: string | null;
+  alt?: string;
   className?: string;
 }
 
@@ -10,7 +12,17 @@ interface PlayerSilhouetteProps {
  * Deliberate, number-free player silhouette artwork. Used wherever official
  * player photographs are not available. No positions or shirt numbers are implied.
  */
-export function PlayerSilhouette({ jersey = "yellow", className }: PlayerSilhouetteProps) {
+export function PlayerSilhouette({ jersey = "yellow", imageUrl, alt, className }: PlayerSilhouetteProps) {
+  if (imageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={imageUrl}
+        alt={alt ?? "Player"}
+        className={cn("block h-full w-full object-cover", className)}
+      />
+    );
+  }
   const isYellow = jersey === "yellow";
   const jerseyFill = isYellow ? "#FED406" : "#104B8F";
   const trim = isYellow ? "#104B8F" : "#FED406";

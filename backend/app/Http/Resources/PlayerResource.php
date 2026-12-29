@@ -33,6 +33,10 @@ class PlayerResource extends JsonResource
             $player['birthplace'] = $this->birthplace;
         }
 
+        if ($this->image_url !== null && $this->image_url !== '') {
+            $player['image_url'] = $this->image_url;
+        }
+
         return $player;
     }
 }

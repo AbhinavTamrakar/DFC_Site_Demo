@@ -34,6 +34,7 @@ class ClubResource extends JsonResource
             'leagueTitles' => (int) $this->league_titles,
             'leagueTitleStatus' => $this->league_title_status,
             'summary' => $this->summary,
+            'hero_image_url' => $this->hero_image_url,
             'story' => $this->story ?? [],
             'milestones' => $this->milestones->map(function (ClubMilestone $milestone): array {
                 $item = [
