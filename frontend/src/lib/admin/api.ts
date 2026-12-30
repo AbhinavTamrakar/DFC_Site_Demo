@@ -109,18 +109,18 @@ export const adminApi = {
   getPlayers: (token: string) => apiRequest<Array<Record<string, unknown>>>("/admin/players", { token }),
   createPlayer: (token: string, data: Record<string, unknown>) =>
     apiRequest<Record<string, unknown>>("/admin/players", { method: "POST", token, body: data }),
-  updatePlayer: (token: string, id: number, data: Record<string, unknown>) =>
+  updatePlayer: (token: string, id: string, data: Record<string, unknown>) =>
     apiRequest<Record<string, unknown>>(`/admin/players/${id}`, { method: "PUT", token, body: data }),
-  deletePlayer: (token: string, id: number) =>
+  deletePlayer: (token: string, id: string) =>
     apiRequest(`/admin/players/${id}`, { method: "DELETE", token }),
 
   // Matches
   getMatches: (token: string) => apiRequest<Array<Record<string, unknown>>>("/admin/matches", { token }),
   createMatch: (token: string, data: Record<string, unknown>) =>
     apiRequest<Record<string, unknown>>("/admin/matches", { method: "POST", token, body: data }),
-  updateMatch: (token: string, id: number, data: Record<string, unknown>) =>
+  updateMatch: (token: string, id: string, data: Record<string, unknown>) =>
     apiRequest<Record<string, unknown>>(`/admin/matches/${id}`, { method: "PUT", token, body: data }),
-  deleteMatch: (token: string, id: number) =>
+  deleteMatch: (token: string, id: string) =>
     apiRequest(`/admin/matches/${id}`, { method: "DELETE", token }),
 
   // Club

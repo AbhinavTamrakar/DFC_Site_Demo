@@ -28,6 +28,13 @@ export interface ClubBacker {
   relationship: string;
   since?: string;
   description: string;
+  image_url?: string;
+}
+
+export interface ClubSponsor {
+  name: string;
+  tier: string | null;
+  image_url: string | null;
 }
 
 export interface ClubInfo {
@@ -51,14 +58,15 @@ export interface ClubInfo {
   milestones: ClubMilestone[];
   honours: ClubHonour[];
   backers: ClubBacker[];
-  sponsors: string[];
+  sponsors: ClubSponsor[];
+  hero_image_url: string | null;
 }
 
 /* -------------------------------------------------------------------------- */
 /*                                   Squad                                    */
 /* -------------------------------------------------------------------------- */
 
-export type PlayerRole = "Marquee" | "City star" | "Squad";
+export type PlayerRole = "Marquee" | "City star" | "Squad" | "Player" | "Coach" | "Staff";
 
 export interface Player {
   id: string;
@@ -69,6 +77,7 @@ export interface Player {
   position?: string;
   birthYear?: number;
   birthplace?: string;
+  image_url?: string;
 }
 
 /* -------------------------------------------------------------------------- */

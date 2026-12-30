@@ -29,7 +29,7 @@ export function SquadGrid({ players, variant = "player" }: SquadGridProps) {
               <div className="absolute inset-x-0 bottom-0 top-4 mx-auto w-[88%] transition-transform duration-700 ease-out group-hover:scale-[1.06]">
                 <PlayerSilhouette
                   jersey={isStaff ? "yellow" : "blue"}
-                  imageUrl={(player as { image_url?: string | null }).image_url}
+                  imageUrl={player.image_url}
                   alt={player.name}
                 />
               </div>

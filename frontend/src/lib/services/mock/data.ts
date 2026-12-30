@@ -114,6 +114,7 @@ export const clubInfo: ClubInfo = {
   ],
   // No sponsors have been announced. The UI reserves this space for "Become a partner".
   sponsors: [],
+  hero_image_url: null,
 };
 
 /* -------------------------------------------------------------------------- */

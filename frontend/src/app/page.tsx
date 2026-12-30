@@ -129,7 +129,7 @@ export default async function HomePage() {
           </div>
 
           <div className="enter-rise lg:col-span-5" data-enter="4">
-            <HeroPoster imageUrl={(club as { hero_image_url?: string | null }).hero_image_url} />
+            <HeroPoster imageUrl={club.hero_image_url} />
           </div>
         </div>
       </section>
@@ -554,10 +554,10 @@ export default async function HomePage() {
                   <span className="pt-1 font-condensed text-xs font-bold tracking-[0.18em] text-yellow/70">
                     0{index + 1}
                   </span>
-                  {(backer as { image_url?: string | null }).image_url && (
+                  {backer.image_url && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={String((backer as { image_url?: string | null }).image_url)}
+                      src={backer.image_url}
                       alt={backer.name}
                       className="h-14 w-14 shrink-0 rounded-full object-cover border border-white/20"
                     />
@@ -586,15 +586,15 @@ export default async function HomePage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   {club.sponsors.map((sponsor, index) => (
                     <div
-                      key={`${sponsor.name ?? "sponsor"}-${index}`}
+                      key={`${sponsor.name}-${index}`}
                       className="flex flex-col justify-center border border-white/10 bg-white/[0.03] px-4 py-3"
                     >
                       <span className="font-condensed text-sm font-bold uppercase tracking-wider text-white">
                         {sponsor.name}
                       </span>
-                      {(sponsor as { tier?: string | null }).tier && (
+                      {sponsor.tier && (
                         <span className="mt-0.5 text-[11px] uppercase tracking-wider text-yellow/80">
-                          {String((sponsor as { tier?: string | null }).tier)}
+                          {sponsor.tier}
                         </span>
                       )}
                     </div>
@@ -738,7 +738,7 @@ function MarqueeArt({ player }: { player: Player }) {
             {initials}
           </span>
           <div className="absolute inset-x-0 bottom-0 top-5 mx-auto w-[88%]">
-            <PlayerSilhouette jersey="yellow" imageUrl={(player as { image_url?: string | null }).image_url} alt={player.name} />
+            <PlayerSilhouette jersey="yellow" imageUrl={player.image_url} alt={player.name} />
           </div>
         </div>
 
@@ -783,7 +783,7 @@ function CityStarCard({ player }: { player: Player }) {
           <div aria-hidden="true" className="dot-grid absolute inset-0 text-white/15" />
           <BrushStripes className="absolute right-5 top-6 h-32 w-20 rotate-[8deg] text-yellow/80" />
           <div className="absolute inset-x-0 bottom-0 top-5 mx-auto w-[86%]">
-            <PlayerSilhouette jersey="yellow" imageUrl={(player as { image_url?: string | null }).image_url} alt={player.name} />
+            <PlayerSilhouette jersey="yellow" imageUrl={player.image_url} alt={player.name} />
           </div>
         </div>
 

@@ -76,7 +76,7 @@ export default function AdminSquadPage() {
       image_url: form.image_url || null,
     };
     if (editingId) {
-      await adminApi.updatePlayer(token, editingId as unknown as number, payload);
+      await adminApi.updatePlayer(token, editingId, payload);
     } else {
       await adminApi.createPlayer(token, payload);
     }
@@ -88,7 +88,7 @@ export default function AdminSquadPage() {
 
   async function handleDelete(id: string) {
     if (!token || !confirm("Remove this player?")) return;
-    await adminApi.deletePlayer(token, id as unknown as number);
+    await adminApi.deletePlayer(token, id);
     await load();
   }
 

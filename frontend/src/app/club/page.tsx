@@ -377,10 +377,10 @@ export default async function ClubPage() {
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                     <div className="flex items-start gap-4">
-                      {(backer as { image_url?: string | null }).image_url && (
+                      {backer.image_url && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={String((backer as { image_url?: string | null }).image_url)}
+                          src={backer.image_url}
                           alt={backer.name}
                           className="h-14 w-14 shrink-0 rounded-full object-cover border border-navy/15"
                         />
@@ -448,13 +448,13 @@ export default async function ClubPage() {
             <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {club.sponsors.map((sponsor, index) => (
                 <div
-                  key={`${sponsor.name ?? "sponsor"}-${index}`}
+                  key={`${sponsor.name}-${index}`}
                   className="flex flex-col items-center justify-center gap-3 border-2 border-navy/10 bg-white p-6 text-center transition-colors hover:border-navy"
                 >
-                  {(sponsor as { image_url?: string | null }).image_url && (
+                  {sponsor.image_url && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={String((sponsor as { image_url?: string | null }).image_url)}
+                      src={sponsor.image_url}
                       alt={sponsor.name}
                       className="h-20 w-auto max-w-full object-contain"
                     />
@@ -462,9 +462,9 @@ export default async function ClubPage() {
                   <span className="font-condensed text-base font-bold uppercase tracking-wider text-navy">
                     {sponsor.name}
                   </span>
-                  {(sponsor as { tier?: string | null }).tier && (
+                  {sponsor.tier && (
                     <span className="font-condensed text-xs font-semibold uppercase tracking-widest text-royal">
-                      {String((sponsor as { tier?: string | null }).tier)}
+                      {sponsor.tier}
                     </span>
                   )}
                 </div>

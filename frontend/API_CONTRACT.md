@@ -154,8 +154,14 @@ interface ClubInfo {
     relationship: string;
     since?: string;
     description: string;
+    image_url?: string;
   }>;
-  sponsors: string[]; // empty [] until partners are announced
+  sponsors: Array<{
+    name: string;
+    tier: string | null;
+    image_url: string | null;
+  }>; // empty [] until partners are announced
+  hero_image_url: string | null;
 }
 ```
 
@@ -166,10 +172,11 @@ interface Player {
   id: string;
   slug: string;
   name: string;
-  role: "Marquee" | "City star" | "Squad";
+  role: "Marquee" | "City star" | "Squad" | "Player" | "Coach" | "Staff";
   position?: string;   // only where confirmed; do not invent
   birthYear?: number;  // only where confirmed
   birthplace?: string; // only where confirmed
+  image_url?: string;  // present only when a photo is stored
 }
 ```
 
