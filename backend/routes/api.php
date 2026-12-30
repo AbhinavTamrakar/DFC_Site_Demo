@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ProductAdminController;
 use App\Http\Controllers\Admin\SettingAdminController;
 use App\Http\Controllers\Admin\SquadAdminController;
 use App\Http\Controllers\Admin\UploadAdminController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ClubController;
 use App\Http\Controllers\ContactController;
@@ -44,6 +45,8 @@ Route::post('/orders/track', [OrderController::class, 'track'])->middleware('thr
 Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:orders');
 
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:contact');
+
+Route::post('/analytics/events', [AnalyticsController::class, 'store'])->middleware('throttle:analytics');
 
 /*
 |--------------------------------------------------------------------------

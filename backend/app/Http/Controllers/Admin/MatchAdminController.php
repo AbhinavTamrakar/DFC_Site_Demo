@@ -22,24 +22,27 @@ class MatchAdminController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->all();
-        $data['id'] = $data['id'] ?? (Str::slug($data['opponent'] ?? 'match') . '-' . Str::random(4));
+        $data['id'] = $data['id'] ?? (Str::slug($data['opponent'] ?? 'match').'-'.Str::random(4));
         $data['kickoff_at'] = ! empty($data['kickoff_at']) ? $data['kickoff_at'] : now();
         $data['venue'] = ! empty($data['venue']) ? $data['venue'] : 'TBD';
         $data['status'] = ! empty($data['status']) ? $data['status'] : 'scheduled';
 
         $match = FootballMatch::create($data);
+
         return response()->json(['data' => $match], 201);
     }
 
     public function update(Request $request, FootballMatch $footballMatch): JsonResponse
     {
         $footballMatch->update($request->all());
+
         return response()->json(['data' => $footballMatch->fresh()]);
     }
 
     public function destroy(FootballMatch $footballMatch): JsonResponse
     {
         $footballMatch->delete();
+
         return response()->json(['data' => ['deleted' => true]]);
     }
 
@@ -60,6 +63,7 @@ class MatchAdminController extends Controller
         ];
 
         $schedule = UpcomingSchedule::create($data);
+
         return response()->json(['data' => $schedule], 201);
     }
 
@@ -73,12 +77,14 @@ class MatchAdminController extends Controller
         ], fn ($v) => $v !== null);
 
         $upcomingSchedule->update($data);
+
         return response()->json(['data' => $upcomingSchedule->fresh()]);
     }
 
     public function destroySchedule(UpcomingSchedule $upcomingSchedule): JsonResponse
     {
         $upcomingSchedule->delete();
+
         return response()->json(['data' => ['deleted' => true]]);
     }
 
@@ -94,7 +100,7 @@ class MatchAdminController extends Controller
         [$dhangadhiScore, $opponentScore] = $this->parseScore($request);
 
         $result = LeagueResult::create([
-            'id' => $request->input('id') ?? (Str::slug($request->input('opponent', 'result')) . '-' . Str::random(4)),
+            'id' => $request->input('id') ?? (Str::slug($request->input('opponent', 'result')).'-'.Str::random(4)),
             'season' => (int) $request->input('season', 2025),
             'competition' => $request->input('competition', 'Nepal Super League'),
             'stage' => $request->input('stage', 'League Stage'),
@@ -118,12 +124,14 @@ class MatchAdminController extends Controller
         }
 
         $leagueResult->update($data);
+
         return response()->json(['data' => $leagueResult->fresh()]);
     }
 
     public function destroyResult(LeagueResult $leagueResult): JsonResponse
     {
         $leagueResult->delete();
+
         return response()->json(['data' => ['deleted' => true]]);
     }
 
@@ -131,6 +139,7 @@ class MatchAdminController extends Controller
     {
         if ($request->filled('score') && str_contains((string) $request->input('score'), '-')) {
             $parts = array_map('trim', explode('-', (string) $request->input('score')));
+
             return [(int) ($parts[0] ?? 0), (int) ($parts[1] ?? 0)];
         }
 

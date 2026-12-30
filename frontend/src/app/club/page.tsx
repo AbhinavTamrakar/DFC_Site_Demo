@@ -417,8 +417,9 @@ export default async function ClubPage() {
                   Become a <span className="block text-yellow">partner.</span>
                 </h3>
                 <p className="mt-5 max-w-sm text-[0.98rem] leading-relaxed text-white/70">
-                  No sponsors have been announced yet. If your brand wants to back Far-West
-                  football, start the conversation with the club.
+                  {club.sponsors.length > 0
+                    ? "Interested in partnering with Far-West football? Start a conversation with the club."
+                    : "No sponsors have been announced yet. If your brand wants to back Far-West football, start the conversation with the club."}
                 </p>
                 <Link href="/contact?topic=partnership" className="btn btn-yellow mt-7">
                   Become a partner
@@ -434,6 +435,45 @@ export default async function ClubPage() {
       </section>
 
       {/* CTA */}
+      {club.sponsors.length > 0 && (
+        <section className="border-t-2 border-navy/10 bg-white py-14 sm:py-20">
+          <div className="shell">
+            <p className="eyebrow text-royal">
+              <span aria-hidden="true" className="h-0.5 w-8 bg-royal" />
+              Partners
+            </p>
+            <h2 className="display mt-4 text-[clamp(2.2rem,5vw,3.6rem)] text-navy">
+              Club <span className="serif-accent font-normal text-royal">sponsors</span>
+            </h2>
+            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {club.sponsors.map((sponsor, index) => (
+                <div
+                  key={`${sponsor.name ?? "sponsor"}-${index}`}
+                  className="flex flex-col items-center justify-center gap-3 border-2 border-navy/10 bg-white p-6 text-center transition-colors hover:border-navy"
+                >
+                  {(sponsor as { image_url?: string | null }).image_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={String((sponsor as { image_url?: string | null }).image_url)}
+                      alt={sponsor.name}
+                      className="h-20 w-auto max-w-full object-contain"
+                    />
+                  )}
+                  <span className="font-condensed text-base font-bold uppercase tracking-wider text-navy">
+                    {sponsor.name}
+                  </span>
+                  {(sponsor as { tier?: string | null }).tier && (
+                    <span className="font-condensed text-xs font-semibold uppercase tracking-widest text-royal">
+                      {String((sponsor as { tier?: string | null }).tier)}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="bg-royal text-white">
         <div data-reveal className="shell flex flex-col gap-6 py-10 sm:py-12 md:flex-row md:items-center md:justify-between">
           <div>

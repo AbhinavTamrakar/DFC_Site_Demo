@@ -4,6 +4,7 @@ use App\Exceptions\ApiException;
 use App\Http\Middleware\ApiResponseHeaders;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureValidJsonBody;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -77,6 +78,19 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => 'That method is not supported for this endpoint.',
                 ],
             ], 405, $e->getHeaders());
+        });
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => [
+                    'code' => 'unauthenticated',
+                    'message' => 'Please sign in to continue.',
+                ],
+            ], 401);
         });
 
         $exceptions->render(function (ValidationException $e, Request $request) {

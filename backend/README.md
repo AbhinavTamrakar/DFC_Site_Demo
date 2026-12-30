@@ -1,8 +1,8 @@
 # Dhangadhi FC — Backend API
 
 Laravel 13 + MySQL REST API for the Dhangadhi FC frontend in [`../frontend`](../frontend). It implements
-the 13 endpoints defined in [`../frontend/API_CONTRACT.md`](../frontend/API_CONTRACT.md) and serves the
-same seeded content as the frontend mock layer.
+the 13 storefront endpoints defined in [`../frontend/API_CONTRACT.md`](../frontend/API_CONTRACT.md) and
+adds anonymous page-view tracking plus authenticated admin APIs under `/api/v1/admin`.
 
 > **Demo-only storefront.** Online payments (`esewa`, `khalti`) are simulated: orders are saved as
 > `paymentStatus: "paid"` with `paymentIsDemo: true`, but no wallet provider is contacted and no money
@@ -91,6 +91,7 @@ npm run dev
 | `RATE_LIMIT_ORDERS_PER_MINUTE` | `20` | `POST /api/v1/orders` per IP |
 | `RATE_LIMIT_TRACKING_PER_MINUTE` | `30` | `POST /api/v1/orders/track` per IP |
 | `RATE_LIMIT_CONTACT_PER_MINUTE` | `10` | `POST /api/v1/contact` per IP |
+| `RATE_LIMIT_ANALYTICS_PER_MINUTE` | `120` | `POST /api/v1/analytics/events` per IP |
 | `CACHE_STORE` | `file` | Stores rate-limiter counters (use a shared store such as Redis with multiple app servers) |
 
 Store settings (currency, limits, delivery zones/fees, rate limits, display timezone) live in
@@ -121,10 +122,13 @@ All routes are prefixed with `/api/v1`.
 | `POST` | `/orders` | Place a guest order; re-prices, reserves stock, returns order + one-time tracking token |
 | `POST` | `/orders/track` | Look up an order by order number plus phone **or** tracking token |
 | `POST` | `/contact` | Store a contact enquiry; returns a `DFC-MSG-####` reference (no email sent) |
+| `POST` | `/analytics/events` | Record an anonymous public `page_view` for admin traffic analytics (no IP/PII stored; `/admin` paths ignored) |
+
+Authenticated admin routes live under `/api/v1/admin` (Sanctum bearer token + `is_admin`). `GET /api/v1/admin/dashboard` returns the existing counts/recent orders plus `analytics` (all-time views, unique visitors, today's views, shop views, 14-day daily visitor/view series) and `shop` (orders today/7 days, items bought, revenue, stock totals and per-product stock/units bought).
 
 ### Envelopes and HTTP behaviour
 
-- Success: `{ "data": ... }` with `200`, except `POST /orders` and `POST /contact` which return `201`.
+- Success: `{ "data": ... }` with `200`, except `POST /orders`, `POST /contact` and `POST /analytics/events` which return `201`.
 - Failure: `{ "error": { "code": "...", "message": "...", "details"?: ... } }` with an appropriate status.
 - Unknown API route → `404 not_found`; wrong method → `405 method_not_allowed` (with `Allow` header);
   malformed JSON or a non-object JSON body on write endpoints → `400 bad_request`; unexpected failure →
@@ -132,7 +136,7 @@ All routes are prefixed with `/api/v1`.
 - API responses send `Cache-Control: no-store, max-age=0` and `X-Content-Type-Options: nosniff`.
 - Timestamps are UTC ISO-8601 with milliseconds (`...Z`), except `Match.kickoffAt` which is serialised in
   Nepal time (`+05:45`) for the matchday popup.
-- `POST /orders`, `POST /orders/track` and `POST /contact` are rate-limited per IP and return
+- `POST /orders`, `POST /orders/track`, `POST /contact` and `POST /analytics/events` are rate-limited per IP and return
   `429 rate_limited` with `Retry-After` / `X-RateLimit-*` headers when exceeded.
 
 See [`../frontend/API_CONTRACT.md`](../frontend/API_CONTRACT.md) for request/response bodies, every error
@@ -194,7 +198,7 @@ php artisan test
 
 The suite runs against the MySQL **`dhangadhi_fc_test`** database from `phpunit.xml` (make sure it exists
 and `.env` has working credentials). `RefreshDatabase` migrates and seeds it for each test; your
-`dhangadhi_fc` development data is untouched. Current suite: **46 tests / 780 assertions**, covering:
+`dhangadhi_fc` development data is untouched. Current suite: **54 tests / 896 assertions**, covering:
 
 - Catalog reads: club, squad, results, upcoming schedule, matches, news list/detail and product
   list/detail, including case-sensitive category filters and slug 404s.
@@ -210,6 +214,8 @@ and `.env` has working credentials). `RefreshDatabase` migrates and seeds it for
   malformed JSON and rate limiting.
 - Transport: CORS preflight and actual requests from allowed/disallowed origins, unknown route/method
   envelopes, and no-store / nosniff headers.
+- Analytics and admin dashboard: page-view tracking, admin-path exclusion, validation, rate limiting,
+  dashboard admin access, 14-day traffic aggregation, order/items-bought/revenue totals and stock statuses.
 
 ---
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { useAdminAuth } from "@/lib/admin/auth";
 import { adminApi } from "@/lib/admin/api";
 import { ImageDropzone } from "@/components/admin/ImageDropzone";
+import { Pagination } from "@/components/admin/Pagination";
 
 const ROLES = ["Marquee", "City star", "Player", "Coach", "Staff"];
 
@@ -21,9 +22,13 @@ const EMPTY_FORM = {
 export default function AdminSquadPage() {
   const { token } = useAdminAuth();
   const [players, setPlayers] = useState<Array<Record<string, unknown>>>([]);
+  const [tab, setTab] = useState<"players" | "staff">("players");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -36,7 +41,11 @@ export default function AdminSquadPage() {
 
   function openAddModal() {
     setEditingId(null);
-    setForm(EMPTY_FORM);
+    setForm({
+      ...EMPTY_FORM,
+      role: tab === "staff" ? "Coach" : "Player",
+      position: tab === "staff" ? "Head Coach" : "Forward",
+    });
     setModalOpen(true);
   }
 
@@ -83,23 +92,80 @@ export default function AdminSquadPage() {
     await load();
   }
 
+  const tabPlayers = players.filter((p) => {
+    const isStaff = ["Coach", "Staff"].includes(String(p.role ?? ""));
+    return tab === "staff" ? isStaff : !isStaff;
+  });
+
+  const filteredPlayers = tabPlayers.filter((p) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(p.name ?? "").toLowerCase().includes(q) ||
+      String(p.role ?? "").toLowerCase().includes(q) ||
+      String(p.position ?? "").toLowerCase().includes(q)
+    );
+  });
+  const pagedPlayers = filteredPlayers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white">Squad Page Admin</h1>
           <p className="text-sm text-neutral-400 mt-1">
             Controls Home Section 3 (Marquee Player), Home Section 4 (Squad Details), and /squad.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 hover:bg-red-500 px-4 py-2 text-sm font-semibold text-white cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          Add
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex rounded-lg border border-neutral-800 bg-neutral-900 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setTab("players");
+                setPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-md text-sm font-medium cursor-pointer ${
+                tab === "players" ? "bg-red-600 text-white" : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              Players
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTab("staff");
+                setPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-md text-sm font-medium cursor-pointer ${
+                tab === "staff" ? "bg-red-600 text-white" : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              Coaching Staff
+            </button>
+          </div>
+          <div className="relative">
+            <Search className="h-4 w-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search players..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-lg border border-neutral-700 bg-neutral-900 pl-9 pr-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-red-500 focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 hover:bg-red-500 px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Add
+          </button>
+        </div>
       </div>
 
       <div className="rounded-xl border border-neutral-800 bg-neutral-900 overflow-x-auto">
@@ -114,14 +180,14 @@ export default function AdminSquadPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-800">
-            {players.length === 0 ? (
+            {pagedPlayers.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-5 py-6 text-center text-neutral-500">
-                  No players found. Click &quot;+ Add&quot; to create one.
+                  No players found.
                 </td>
               </tr>
             ) : (
-              players.map((p) => (
+              pagedPlayers.map((p) => (
                 <tr key={String(p.id)}>
                   <td className="px-5 py-3 text-neutral-400">{String(p.sort_order ?? 0)}</td>
                   <td className="px-5 py-3 text-white font-medium">{String(p.name)}</td>
@@ -148,6 +214,7 @@ export default function AdminSquadPage() {
             )}
           </tbody>
         </table>
+        <Pagination page={page} totalItems={filteredPlayers.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
       </div>
 
       {modalOpen && (

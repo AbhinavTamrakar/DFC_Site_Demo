@@ -16,6 +16,7 @@ class ClubBacker extends Model
         'since',
         'description',
         'sort_order',
+        'image_url',
     ];
 
     protected function casts(): array

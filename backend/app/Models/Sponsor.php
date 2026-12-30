@@ -12,7 +12,9 @@ class Sponsor extends Model
     protected $fillable = [
         'club_profile_id',
         'name',
+        'tier',
         'sort_order',
+        'image_url',
     ];
 
     protected function casts(): array

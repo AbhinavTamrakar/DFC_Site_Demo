@@ -1,30 +1,76 @@
 import { API_BASE_URL } from "@/lib/env";
 import { apiRequest } from "@/lib/services/http";
 
+export interface DashboardAnalyticsDay {
+  date: string;
+  views: number;
+  visitors: number;
+}
+
+export interface DashboardAnalytics {
+  total_views: number;
+  unique_visitors: number;
+  today_views: number;
+  shop_views: number;
+  daily: DashboardAnalyticsDay[];
+}
+
+export type DashboardStockStatus = "in_stock" | "low_stock" | "out_of_stock";
+
+export interface DashboardShopItem {
+  id: string;
+  name: string;
+  slug: string;
+  category: string;
+  price: number;
+  currency: string;
+  stock: number;
+  units_bought: number;
+  status: DashboardStockStatus;
+}
+
+export interface DashboardShop {
+  total_orders: number;
+  orders_today: number;
+  orders_last_7_days: number;
+  pending_orders: number;
+  cancelled_orders: number;
+  items_bought: number;
+  revenue: number;
+  total_products: number;
+  total_stock_units: number;
+  low_stock_products: number;
+  out_of_stock_products: number;
+  items: DashboardShopItem[];
+}
+
+export interface DashboardData {
+  counts: {
+    orders: number;
+    pending_orders: number;
+    products: number;
+    low_stock_products: number;
+    news: number;
+    players: number;
+    matches: number;
+    messages: number;
+  };
+  recent_orders: Array<{
+    id: number;
+    order_number: string;
+    customer_name: string;
+    customer_email: string;
+    total_npr: number;
+    status: string;
+    created_at: string;
+  }>;
+  analytics: DashboardAnalytics;
+  shop: DashboardShop;
+}
+
 export const adminApi = {
   // Dashboard
-  getDashboard: (token: string) =>
-    apiRequest<{
-      counts: {
-        orders: number;
-        pending_orders: number;
-        products: number;
-        low_stock_products: number;
-        news: number;
-        players: number;
-        matches: number;
-        messages: number;
-      };
-      recent_orders: Array<{
-        id: number;
-        order_number: string;
-        customer_name: string;
-        customer_email: string;
-        total_npr: number;
-        status: string;
-        created_at: string;
-      }>;
-    }>("/admin/dashboard", { token }),
+  getDashboard: (token: string) => apiRequest<DashboardData>("/admin/dashboard", { token }),
 
   // Orders
   getOrders: (token: string, status?: string) =>
@@ -95,10 +141,14 @@ export const adminApi = {
     apiRequest(`/admin/club/backers/${id}`, { method: "DELETE", token }),
   createHonour: (token: string, data: Record<string, unknown>) =>
     apiRequest<Record<string, unknown>>("/admin/club/honours", { method: "POST", token, body: data }),
+  updateHonour: (token: string, id: string | number, data: Record<string, unknown>) =>
+    apiRequest<Record<string, unknown>>(`/admin/club/honours/${id}`, { method: "PUT", token, body: data }),
   deleteHonour: (token: string, id: string | number) =>
     apiRequest(`/admin/club/honours/${id}`, { method: "DELETE", token }),
   createMilestone: (token: string, data: Record<string, unknown>) =>
     apiRequest<Record<string, unknown>>("/admin/club/milestones", { method: "POST", token, body: data }),
+  updateMilestone: (token: string, id: string | number, data: Record<string, unknown>) =>
+    apiRequest<Record<string, unknown>>(`/admin/club/milestones/${id}`, { method: "PUT", token, body: data }),
   deleteMilestone: (token: string, id: string | number) =>
     apiRequest(`/admin/club/milestones/${id}`, { method: "DELETE", token }),
 

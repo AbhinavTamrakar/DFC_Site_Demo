@@ -36,8 +36,9 @@ export default async function HomePage() {
     api.shop.listProducts(),
   ]);
 
-  const marquee = squad.find((player) => player.role === "Marquee");
-  const cityStar = squad.find((player) => player.role === "City star");
+  const players = squad.filter((player) => !["Coach", "Staff"].includes(player.role));
+  const marquee = players.find((player) => player.role === "Marquee");
+  const cityStar = players.find((player) => player.role === "City star");
   const featuredProduct = products.find((product) => product.featured) ?? products[0];
   const otherProducts = featuredProduct
     ? products.filter((product) => product.id !== featuredProduct.id).slice(0, 4)
@@ -300,7 +301,7 @@ export default async function HomePage() {
               The 2027 squad
             </p>
             <h2 className="display mt-4 text-[clamp(2.8rem,7vw,5.4rem)] text-navy">
-              <span className="text-royal">{squad.length || 22}</span> players.
+              <span className="text-royal">{players.length || 22}</span> players.
               <br />
               One badge.
             </h2>
@@ -312,9 +313,9 @@ export default async function HomePage() {
               {marquee?.name ?? "Devendra Tamang"} and city star {cityStar?.name ?? "Tikendra Singh Thapa"}.
             </p>
 
-            {squad.length > 0 ? (
+            {players.length > 0 ? (
               <ul className="mt-6 flex flex-wrap gap-x-2 gap-y-2.5" aria-label="2027 squad names">
-                {squad.slice(0, 12).map((player) => (
+                {players.slice(0, 12).map((player) => (
                   <li
                     key={player.id}
                     className="border border-navy/25 px-2.5 py-1 font-condensed text-sm font-semibold uppercase tracking-wide text-navy"
@@ -322,9 +323,9 @@ export default async function HomePage() {
                     {player.name}
                   </li>
                 ))}
-                {squad.length > 12 ? (
+                {players.length > 12 ? (
                   <li className="bg-navy px-2.5 py-1 font-condensed text-sm font-semibold uppercase tracking-wide text-yellow">
-                    + {squad.length - 12} more
+                    + {players.length - 12} more
                   </li>
                 ) : null}
               </ul>
@@ -577,29 +578,54 @@ export default async function HomePage() {
               </div>
             ))}
 
-            <div
-              data-reveal="zoom"
-              className="relative overflow-hidden border-2 border-dashed border-navy bg-yellow p-5 text-navy sm:p-6"
-            >
-              <BrushStripes className="float-soft pointer-events-none absolute -bottom-4 right-4 h-24 w-16 rotate-[8deg] text-royal/25" />
-              <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="font-condensed text-xs font-extrabold uppercase tracking-[0.18em] text-royal">
-                    Sponsor roster · Open
-                  </p>
-                  <p className="display mt-1.5 text-2xl leading-none sm:text-[1.9rem]">
-                    No sponsors announced yet.
-                  </p>
-                  <p className="mt-2 max-w-md text-sm leading-relaxed text-navy/75">
-                    There are no partner sponsors to announce for 2027. Your brand could be the
-                    first on the yellow and blue.
-                  </p>
+            {club.sponsors.length > 0 ? (
+              <div className="border border-white/15 bg-white/[0.04] p-5 sm:p-6">
+                <p className="font-condensed text-xs font-extrabold uppercase tracking-[0.18em] text-yellow mb-4">
+                  Club Sponsors
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  {club.sponsors.map((sponsor, index) => (
+                    <div
+                      key={`${sponsor.name ?? "sponsor"}-${index}`}
+                      className="flex flex-col justify-center border border-white/10 bg-white/[0.03] px-4 py-3"
+                    >
+                      <span className="font-condensed text-sm font-bold uppercase tracking-wider text-white">
+                        {sponsor.name}
+                      </span>
+                      {(sponsor as { tier?: string | null }).tier && (
+                        <span className="mt-0.5 text-[11px] uppercase tracking-wider text-yellow/80">
+                          {String((sponsor as { tier?: string | null }).tier)}
+                        </span>
+                      )}
+                    </div>
+                  ))}
                 </div>
-                <Link href="/contact?topic=partnership" className="btn btn-navy shrink-0">
-                  Become a partner
-                </Link>
               </div>
-            </div>
+            ) : (
+              <div
+                data-reveal="zoom"
+                className="relative overflow-hidden border-2 border-dashed border-navy bg-yellow p-5 text-navy sm:p-6"
+              >
+                <BrushStripes className="float-soft pointer-events-none absolute -bottom-4 right-4 h-24 w-16 rotate-[8deg] text-royal/25" />
+                <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-condensed text-xs font-extrabold uppercase tracking-[0.18em] text-royal">
+                      Sponsor roster · Open
+                    </p>
+                    <p className="display mt-1.5 text-2xl leading-none sm:text-[1.9rem]">
+                      No sponsors announced yet.
+                    </p>
+                    <p className="mt-2 max-w-md text-sm leading-relaxed text-navy/75">
+                      There are no partner sponsors to announce for 2027. Your brand could be the
+                      first on the yellow and blue.
+                    </p>
+                  </div>
+                  <Link href="/contact?topic=partnership" className="btn btn-navy shrink-0">
+                    Become a partner
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>

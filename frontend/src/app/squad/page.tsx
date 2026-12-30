@@ -5,6 +5,7 @@ import { BrushStripes } from "@/components/BrushStripes";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHero } from "@/components/PageHero";
 import { PlayerSilhouette } from "@/components/PlayerSilhouette";
+import { SquadGrid } from "@/components/SquadGrid";
 import { cn } from "@/lib/format";
 import { api } from "@/lib/services";
 import type { Player } from "@/lib/types";
@@ -28,6 +29,8 @@ export default async function SquadPage() {
   const squad = await api.squad.getSquad();
   const marquee = squad.find((player) => player.role === "Marquee");
   const cityStar = squad.find((player) => player.role === "City star");
+  const players = squad.filter((p) => !["Coach", "Staff"].includes(p.role));
+  const staff = squad.filter((p) => ["Coach", "Staff"].includes(p.role));
 
   return (
     <>
@@ -145,18 +148,20 @@ export default async function SquadPage() {
                 </span>
               </div>
 
-              <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
-                {squad.map((player, index) => (
-                  <li
-                    key={player.id}
-                    data-reveal
-                    data-reveal-delay={String(index % 4)}
-                    className="h-full"
-                  >
-                    <SquadCard player={player} index={index} />
-                  </li>
-                ))}
-              </ul>
+              <SquadGrid players={players} />
+
+              {staff.length > 0 && (
+                <div className="mt-16 border-t-2 border-navy/10 pt-12">
+                  <p className="eyebrow text-royal">
+                    <span aria-hidden="true" className="h-0.5 w-8 bg-royal" />
+                    Backroom
+                  </p>
+                  <h2 className="display mt-3 text-[clamp(2rem,4.5vw,3.2rem)] text-navy">
+                    Coaching <span className="serif-accent font-normal text-royal">staff</span>
+                  </h2>
+                  <SquadGrid players={staff} variant="staff" />
+                </div>
+              )}
 
               <div data-reveal className="mt-8 flex items-start gap-3 border-2 border-navy/10 bg-white p-4 sm:p-5">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-yellow text-navy" aria-hidden="true">

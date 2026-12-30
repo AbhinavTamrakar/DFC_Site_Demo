@@ -30,11 +30,11 @@ class SquadAdminController extends Controller
         ]);
 
         $slug = Str::slug($validated['name']);
-        $id = $slug . '-' . Str::random(4);
+        $id = $slug.'-'.Str::random(4);
 
         $player = Player::create([
             'id' => $id,
-            'slug' => $slug . '-' . Str::random(4),
+            'slug' => $slug.'-'.Str::random(4),
             'name' => $validated['name'],
             'role' => $validated['role'],
             'position' => $validated['position'] ?? null,

@@ -40,7 +40,7 @@ class NewsAdminController extends Controller
     {
         $validated = $request->validate([
             'title' => ['sometimes', 'string', 'max:255'],
-            'slug' => ['sometimes', 'string', 'max:255', 'unique:news_articles,slug,' . $newsArticle->id],
+            'slug' => ['sometimes', 'string', 'max:255', 'unique:news_articles,slug,'.$newsArticle->id],
             'category' => ['sometimes', 'string', 'max:100'],
             'excerpt' => ['sometimes', 'string'],
             'content' => ['sometimes', 'string'],

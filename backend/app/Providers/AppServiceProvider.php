@@ -36,5 +36,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute((int) config('commerce.rate_limits.contact', 10))
                 ->by((string) ($request->ip() ?? 'unknown'));
         });
+
+        RateLimiter::for('analytics', function (Request $request): Limit {
+            return Limit::perMinute((int) config('commerce.rate_limits.analytics', 120))
+                ->by((string) ($request->ip() ?? 'unknown'));
+        });
     }
 }

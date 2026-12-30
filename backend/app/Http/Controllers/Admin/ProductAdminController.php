@@ -41,7 +41,7 @@ class ProductAdminController extends Controller
     {
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'slug' => ['sometimes', 'string', 'max:255', 'unique:products,slug,' . $product->id],
+            'slug' => ['sometimes', 'string', 'max:255', 'unique:products,slug,'.$product->id],
             'category' => ['sometimes', 'string', 'max:100'],
             'price_npr' => ['sometimes', 'integer', 'min:0'],
             'stock' => ['sometimes', 'integer', 'min:0'],

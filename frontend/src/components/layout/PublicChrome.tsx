@@ -8,6 +8,7 @@ import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MatchdayPopup } from "@/components/matchday/MatchdayPopup";
+import { PublicAnalytics } from "@/components/PublicAnalytics";
 
 export function PublicChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -34,6 +35,7 @@ export function PublicChrome({ children }: { children: ReactNode }) {
       <SiteFooter />
       <ScrollReveal />
       <MatchdayPopup />
+      <PublicAnalytics />
     </>
   );
 }

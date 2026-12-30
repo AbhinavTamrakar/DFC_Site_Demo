@@ -69,6 +69,7 @@ return [
         'orders' => max(1, (int) env('RATE_LIMIT_ORDERS_PER_MINUTE', 20)),
         'order_tracking' => max(1, (int) env('RATE_LIMIT_TRACKING_PER_MINUTE', 30)),
         'contact' => max(1, (int) env('RATE_LIMIT_CONTACT_PER_MINUTE', 10)),
+        'analytics' => max(1, (int) env('RATE_LIMIT_ANALYTICS_PER_MINUTE', 120)),
     ],
 
     /*

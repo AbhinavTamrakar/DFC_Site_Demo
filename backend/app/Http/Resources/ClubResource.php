@@ -67,10 +67,17 @@ class ClubResource extends JsonResource
                 }
 
                 $item['description'] = $backer->description;
+                if ($backer->image_url !== null && $backer->image_url !== '') {
+                    $item['image_url'] = $backer->image_url;
+                }
 
                 return $item;
             })->all(),
-            'sponsors' => $this->sponsors->pluck('name')->values()->all(),
+            'sponsors' => $this->sponsors->map(fn ($sponsor): array => [
+                'name' => $sponsor->name,
+                'tier' => $sponsor->tier,
+                'image_url' => $sponsor->image_url,
+            ])->values()->all(),
         ];
     }
 }
