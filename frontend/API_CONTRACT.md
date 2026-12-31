@@ -185,11 +185,16 @@ interface ClubInfo {
 ### Site branding
 
 ```ts
+type SiteSocialPlatform = "facebook" | "instagram" | "twitter" | "youtube" | "tiktok";
+type SiteSocialLinks = Record<SiteSocialPlatform, string>;
+
 interface SiteBranding {
   /** Admin-uploaded logo URL, or null to use the bundled crest. */
   logoUrl: string | null;
   /** Admin-uploaded favicon URL, or null to use the bundled crest. */
   faviconUrl: string | null;
+  /** Social links from Admin → Site Settings. Empty strings hide that icon in the footer. */
+  socialLinks: SiteSocialLinks;
   /** ISO-8601 timestamp of the last settings change, used to cache-bust the favicon link. */
   updatedAt: string | null;
 }
@@ -540,6 +545,13 @@ bundled `/images/crest.png`. Only these safe fields are exposed publicly.
   "data": {
     "logoUrl": "http://localhost:8000/storage/settings/abc123.png",
     "faviconUrl": "http://localhost:8000/storage/settings/def456.ico",
+    "socialLinks": {
+      "facebook": "https://facebook.com/dhangadhifc",
+      "instagram": "https://instagram.com/dhangadhifc",
+      "twitter": "",
+      "youtube": "",
+      "tiktok": ""
+    },
     "updatedAt": "2026-12-31T10:00:00+00:00"
   }
 }

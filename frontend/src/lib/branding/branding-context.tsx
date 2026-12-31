@@ -10,19 +10,29 @@ import {
   type ReactNode,
 } from "react";
 import { api } from "@/lib/services";
-import type { SiteBranding } from "@/lib/types";
+import type { SiteBranding, SiteSocialLinks } from "@/lib/types";
 
 export const DEFAULT_BRAND_LOGO = "/images/crest.png";
+
+const EMPTY_SOCIAL_LINKS: SiteSocialLinks = {
+  facebook: "",
+  instagram: "",
+  twitter: "",
+  youtube: "",
+  tiktok: "",
+};
 
 interface BrandingContextValue {
   logoUrl: string;
   faviconUrl: string;
+  socialLinks: SiteSocialLinks;
   refresh: () => Promise<void>;
 }
 
 const FALLBACK_BRANDING: BrandingContextValue = {
   logoUrl: DEFAULT_BRAND_LOGO,
   faviconUrl: DEFAULT_BRAND_LOGO,
+  socialLinks: EMPTY_SOCIAL_LINKS,
   refresh: async () => {},
 };
 
@@ -96,6 +106,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const logoUrl = resolveAsset(branding?.logoUrl, DEFAULT_BRAND_LOGO);
   const faviconUrl = resolveAsset(branding?.faviconUrl, DEFAULT_BRAND_LOGO);
   const version = branding?.updatedAt ?? null;
+  const socialLinks = branding?.socialLinks ?? EMPTY_SOCIAL_LINKS;
 
   useEffect(() => {
     const href = versionedUrl(faviconUrl, version);
@@ -105,8 +116,8 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [faviconUrl, version]);
 
   const value = useMemo<BrandingContextValue>(
-    () => ({ logoUrl, faviconUrl, refresh }),
-    [logoUrl, faviconUrl, refresh],
+    () => ({ logoUrl, faviconUrl, socialLinks, refresh }),
+    [logoUrl, faviconUrl, socialLinks, refresh],
   );
 
   return <BrandingContext.Provider value={value}>{children}</BrandingContext.Provider>;

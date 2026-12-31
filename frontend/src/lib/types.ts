@@ -62,10 +62,17 @@ export interface ClubInfo {
   hero_image_url: string | null;
 }
 
+export type SiteSocialPlatform = "facebook" | "instagram" | "twitter" | "youtube" | "tiktok";
+
+/** Empty strings mean that platform is not configured and should not be shown. */
+export type SiteSocialLinks = Record<SiteSocialPlatform, string>;
+
 /** Public branding uploaded from Admin → Site Settings. Null values mean "use the bundled crest". */
 export interface SiteBranding {
   logoUrl: string | null;
   faviconUrl: string | null;
+  /** Social profile links saved in Admin → Site Settings. */
+  socialLinks: SiteSocialLinks;
   /** ISO-8601 timestamp used as a cache-busting version for favicon links. */
   updatedAt: string | null;
 }

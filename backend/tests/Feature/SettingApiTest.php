@@ -18,9 +18,23 @@ class SettingApiTest extends ApiTestCase
     {
         $this->getJson('/api/v1/settings')
             ->assertOk()
-            ->assertJsonStructure(['data' => ['logoUrl', 'faviconUrl', 'updatedAt']])
+            ->assertJsonStructure([
+                'data' => [
+                    'logoUrl',
+                    'faviconUrl',
+                    'updatedAt',
+                    'socialLinks' => ['facebook', 'instagram', 'twitter', 'youtube', 'tiktok'],
+                ],
+            ])
             ->assertJsonPath('data.logoUrl', null)
             ->assertJsonPath('data.faviconUrl', null)
+            ->assertJsonPath('data.socialLinks', [
+                'facebook' => '',
+                'instagram' => '',
+                'twitter' => '',
+                'youtube' => '',
+                'tiktok' => '',
+            ])
             ->assertJsonPath('data.updatedAt', null)
             ->assertJsonMissingPath('data.contact_email')
             ->assertJsonMissingPath('data.social_links');
@@ -86,7 +100,12 @@ class SettingApiTest extends ApiTestCase
         $this->getJson('/api/v1/settings')
             ->assertOk()
             ->assertJsonPath('data.logoUrl', null)
-            ->assertJsonPath('data.faviconUrl', null);
+            ->assertJsonPath('data.faviconUrl', null)
+            ->assertJsonPath('data.socialLinks.facebook', 'https://facebook.com/dhangadhifc')
+            ->assertJsonPath('data.socialLinks.instagram', 'https://instagram.com/dhangadhifc')
+            ->assertJsonPath('data.socialLinks.twitter', '')
+            ->assertJsonPath('data.socialLinks.youtube', '')
+            ->assertJsonPath('data.socialLinks.tiktok', '');
 
         $this->getJson('/api/v1/admin/settings')
             ->assertOk()
@@ -115,6 +134,16 @@ class SettingApiTest extends ApiTestCase
                 'file' => UploadedFile::fake()->image('logo.png'),
                 'type' => 'banner',
             ], ['Accept' => 'application/json']),
+            422,
+            'validation_failed',
+        );
+
+        $this->assertErrorEnvelope(
+            $this->putJson('/api/v1/admin/settings', [
+                'social_links' => [
+                    'facebook' => 'not-a-url',
+                ],
+            ]),
             422,
             'validation_failed',
         );

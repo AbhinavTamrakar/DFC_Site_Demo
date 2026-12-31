@@ -1,8 +1,18 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowUpRight, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { Wordmark } from "@/components/Wordmark";
-import { InstagramIcon } from "@/components/icons";
+import {
+  FacebookIcon,
+  InstagramIcon,
+  TikTokIcon,
+  XIcon,
+  YouTubeIcon,
+} from "@/components/icons";
+import { useBranding } from "@/lib/branding/branding-context";
 import { USE_MOCK } from "@/lib/services";
+import type { SiteSocialPlatform } from "@/lib/types";
 
 const CLUB_LINKS = [
   { href: "/club", label: "Our story" },
@@ -24,7 +34,36 @@ const CONNECT_LINKS = [
   { href: "/privacy", label: "Privacy" },
 ];
 
+const SOCIAL_PLATFORMS: Array<{
+  key: SiteSocialPlatform;
+  label: string;
+  Icon: typeof InstagramIcon;
+}> = [
+  { key: "facebook", label: "Facebook", Icon: FacebookIcon },
+  { key: "instagram", label: "Instagram", Icon: InstagramIcon },
+  { key: "twitter", label: "X (Twitter)", Icon: XIcon },
+  { key: "youtube", label: "YouTube", Icon: YouTubeIcon },
+  { key: "tiktok", label: "TikTok", Icon: TikTokIcon },
+];
+
+function safeSocialUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function SiteFooter() {
+  const { socialLinks } = useBranding();
+  const visibleSocials = SOCIAL_PLATFORMS.flatMap(({ key, label, Icon }) => {
+    const href = safeSocialUrl(socialLinks[key] ?? "");
+    return href ? [{ key, label, href, Icon }] : [];
+  });
+
   return (
     <footer className="relative overflow-hidden bg-navy text-white">
       <div className="diag-lines diag-flow pointer-events-none absolute right-0 top-0 h-72 w-1/3 text-white/[0.05]" aria-hidden="true" />
@@ -37,16 +76,23 @@ export function SiteFooter() {
               Super League runners-up, building towards NFL 2027.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a
-                href="https://www.instagram.com/dhangadhifc/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 items-center gap-2 border-2 border-white/20 px-4 font-condensed text-sm font-bold uppercase tracking-[0.12em] text-white transition-colors hover:border-yellow hover:text-yellow"
-              >
-                <InstagramIcon className="h-4 w-4" />
-                @dhangadhifc
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              {visibleSocials.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2" aria-label="Social media">
+                  {visibleSocials.map(({ key, label, href, Icon }) => (
+                    <a
+                      key={key}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Dhangadhi FC on ${label}`}
+                      title={label}
+                      className="inline-flex h-11 w-11 items-center justify-center border-2 border-white/20 text-white transition-colors hover:border-yellow hover:text-yellow"
+                    >
+                      <Icon className="h-5 w-5" />
+                    </a>
+                  ))}
+                </div>
+              ) : null}
               <Link href="/contact?topic=partnership" className="btn btn-yellow min-h-11 px-4 text-sm">
                 Become a partner
               </Link>

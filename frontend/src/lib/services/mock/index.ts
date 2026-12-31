@@ -191,7 +191,18 @@ const paymentLabels = {
 export const mockApi: Services = {
   branding: {
     async get() {
-      return { logoUrl: null, faviconUrl: null, updatedAt: null };
+      return {
+        logoUrl: null,
+        faviconUrl: null,
+        socialLinks: {
+          facebook: "",
+          instagram: "https://www.instagram.com/dhangadhifc/",
+          twitter: "",
+          youtube: "",
+          tiktok: "",
+        },
+        updatedAt: null,
+      };
     },
   },
 

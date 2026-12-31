@@ -44,11 +44,11 @@ class SettingAdminController extends Controller
             'contact_phone' => ['nullable', 'string', 'max:100'],
             'contact_address' => ['nullable', 'string', 'max:500'],
             'social_links' => ['nullable', 'array'],
-            'social_links.facebook' => ['nullable', 'string', 'max:500'],
-            'social_links.instagram' => ['nullable', 'string', 'max:500'],
-            'social_links.twitter' => ['nullable', 'string', 'max:500'],
-            'social_links.youtube' => ['nullable', 'string', 'max:500'],
-            'social_links.tiktok' => ['nullable', 'string', 'max:500'],
+            'social_links.facebook' => ['nullable', 'string', 'max:500', 'url:http,https'],
+            'social_links.instagram' => ['nullable', 'string', 'max:500', 'url:http,https'],
+            'social_links.twitter' => ['nullable', 'string', 'max:500', 'url:http,https'],
+            'social_links.youtube' => ['nullable', 'string', 'max:500', 'url:http,https'],
+            'social_links.tiktok' => ['nullable', 'string', 'max:500', 'url:http,https'],
         ]);
 
         $settings = SiteSetting::first();

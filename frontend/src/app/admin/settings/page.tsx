@@ -47,6 +47,18 @@ const EMPTY_SOCIAL_LINKS: AdminSocialLinks = {
   tiktok: "",
 };
 
+const SOCIAL_FIELDS: Array<{
+  key: keyof AdminSocialLinks;
+  label: string;
+  placeholder: string;
+}> = [
+  { key: "facebook", label: "Facebook", placeholder: "https://facebook.com/dhangadhifc" },
+  { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/dhangadhifc" },
+  { key: "twitter", label: "X (Twitter)", placeholder: "https://x.com/dhangadhifc" },
+  { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/@dhangadhifc" },
+  { key: "tiktok", label: "TikTok", placeholder: "https://tiktok.com/@dhangadhifc" },
+];
+
 function draftFromGateway(gateway: AdminPaymentGateway): GatewayDraft {
   return {
     enabled: gateway.enabled,
@@ -385,14 +397,22 @@ export default function AdminSettingsPage() {
               </div>
 
               <div className="space-y-3">
-                <h2 className="text-sm font-semibold text-white">Social Links</h2>
-                {(["facebook", "instagram", "twitter", "youtube", "tiktok"] as const).map((key) => (
+                <div>
+                  <h2 className="text-sm font-semibold text-white">Social Links</h2>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    Add a full profile link to show that platform&apos;s icon in the public footer.
+                    Leave a field blank to hide it.
+                  </p>
+                </div>
+                {SOCIAL_FIELDS.map(({ key, label, placeholder }) => (
                   <div key={key}>
-                    <label className="block text-xs uppercase text-neutral-400 mb-1">{key}</label>
+                    <label className="block text-xs uppercase text-neutral-400 mb-1">{label}</label>
                     <input
+                      type="url"
+                      inputMode="url"
                       value={social[key]}
                       onChange={(e) => setSocial({ ...social, [key]: e.target.value })}
-                      placeholder={`https://${key}.com/...`}
+                      placeholder={placeholder}
                       className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white"
                     />
                   </div>
