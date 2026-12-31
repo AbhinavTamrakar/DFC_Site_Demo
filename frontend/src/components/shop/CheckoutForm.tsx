@@ -36,7 +36,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { saveTrackingToken } from "@/lib/cart/storage";
 import { useCart } from "@/lib/cart/cart-context";
-import { cn, formatNpr, normalizePhone } from "@/lib/format";
+import { cn, formatNpr, normalizePhone, PAYMENT_METHOD_LABELS } from "@/lib/format";
 import { api, USE_MOCK } from "@/lib/services";
 import { getErrorMessage } from "@/lib/services/errors";
 import type {
@@ -45,6 +45,8 @@ import type {
   CartQuote,
   DeliveryZone,
   PaymentMethod,
+  PaymentMethods,
+  PaymentRedirect,
   PlaceOrderResult,
 } from "@/lib/types";
 
@@ -61,32 +63,53 @@ const PROVINCES = [
 const PAYMENT_OPTIONS: Array<{
   value: PaymentMethod;
   label: string;
-  tag: string;
-  description: string;
   online: boolean;
 }> = [
-  {
-    value: "esewa",
-    label: "eSewa",
-    tag: "Demo online",
-    description: "Simulated wallet payment. No real money is charged.",
-    online: true,
-  },
-  {
-    value: "khalti",
-    label: "Khalti",
-    tag: "Demo online",
-    description: "Simulated wallet payment. No real money is charged.",
-    online: true,
-  },
-  {
-    value: "cod",
-    label: "Cash on Delivery",
-    tag: "Pay in cash",
-    description: "Pay the rider in cash when your order arrives (demo).",
-    online: false,
-  },
+  { value: "esewa", label: "eSewa", online: true },
+  { value: "khalti", label: "Khalti", online: true },
+  { value: "cod", label: "Cash on Delivery", online: false },
 ];
+
+const FALLBACK_PAYMENT_METHODS: PaymentMethods = {
+  esewa: { enabled: false, mode: null },
+  khalti: { enabled: false, mode: null },
+  cod: { enabled: true, mode: null },
+};
+
+function submitPaymentForm(payment: Extract<PaymentRedirect, { type: "form_post" }>): void {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = payment.url;
+  form.acceptCharset = "UTF-8";
+  form.style.display = "none";
+
+  for (const [name, value] of Object.entries(payment.fields)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
+  }
+
+  document.body.appendChild(form);
+  form.submit();
+}
+
+function redirectToPayment(payment: PaymentRedirect, delayMs = 0): void {
+  const run = () => {
+    if (payment.type === "form_post") {
+      submitPaymentForm(payment);
+    } else {
+      window.location.assign(payment.url);
+    }
+  };
+
+  if (delayMs > 0) {
+    window.setTimeout(run, delayMs);
+  } else {
+    run();
+  }
+}
 
 type FieldName =
   | "fullName"
@@ -133,7 +156,7 @@ const INITIAL_FORM: FormState = {
   city: "",
   area: "",
   landmark: "",
-  paymentMethod: "esewa",
+  paymentMethod: "cod",
   confirmDemo: false,
 };
 
@@ -186,7 +209,9 @@ function validate(form: FormState): FieldErrors {
   if (!form.paymentMethod) errors.paymentMethod = "Choose a payment method.";
 
   if (!form.confirmDemo) {
-    errors.confirmDemo = "Please confirm that you understand this is a demo store.";
+    errors.confirmDemo = USE_MOCK
+      ? "Please confirm that you understand this is a demo store."
+      : "Please confirm your order details before continuing.";
   }
 
   return errors;
@@ -200,6 +225,8 @@ export function CheckoutForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [placed, setPlaced] = useState<PlaceOrderResult | null>(null);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethods | null>(null);
+  const [paymentMethodsError, setPaymentMethodsError] = useState(false);
 
   const [quoteReloadKey, setQuoteReloadKey] = useState(0);
   const [quoteResult, setQuoteResult] = useState<QuoteResult | null>(null);
@@ -236,16 +263,49 @@ export function CheckoutForm() {
     };
   }, [hydrated, inputs, deliveryZone, quoteKey]);
 
+  /* --------------------------- Payment methods --------------------------- */
+  useEffect(() => {
+    let cancelled = false;
+    api.payments
+      .getMethods()
+      .then((methods) => {
+        if (cancelled) return;
+        setPaymentMethods(methods);
+        setPaymentMethodsError(false);
+        setForm((current) =>
+          current.paymentMethod !== "cod" && !methods[current.paymentMethod]?.enabled
+            ? { ...current, paymentMethod: "cod" }
+            : current,
+        );
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPaymentMethods(FALLBACK_PAYMENT_METHODS);
+        setPaymentMethodsError(true);
+        setForm((current) => ({ ...current, paymentMethod: "cod" }));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const quoteSettled = quoteResult !== null && quoteResult.key === quoteKey;
   const quote = hasItems ? (quoteResult?.quote ?? null) : null;
   const quoteError = hasItems && quoteSettled ? (quoteResult?.error ?? null) : null;
   const quoteLoading = hydrated && hasItems && quoteResult === null;
   const quoteRefreshing = hydrated && hasItems && quoteResult !== null && !quoteSettled;
 
+  const methods = paymentMethods ?? FALLBACK_PAYMENT_METHODS;
+  const methodsReady = paymentMethods !== null;
   const hasIssues = !!quote && quote.issues.length > 0;
-  const selectedPayment = PAYMENT_OPTIONS.find((option) => option.value === form.paymentMethod);
+  const selectedOption = PAYMENT_OPTIONS.find((option) => option.value === form.paymentMethod) ?? PAYMENT_OPTIONS[2];
+  const selectedAvailable = methods[selectedOption.value]?.enabled ?? false;
+  const selectedMode = methods[selectedOption.value]?.mode ?? null;
   const canSubmit =
     !submitting &&
+    methodsReady &&
+    selectedAvailable &&
     !quoteLoading &&
     !quoteRefreshing &&
     !quoteError &&
@@ -315,6 +375,10 @@ export function CheckoutForm() {
       saveTrackingToken(result.order.orderNumber, result.tracking.token);
       setPlaced(result);
       clearCart();
+      if (result.payment) {
+        redirectToPayment(result.payment, 60);
+        return;
+      }
       router.push(
         `/track-order?order=${encodeURIComponent(result.order.orderNumber)}&placed=1`,
       );
@@ -351,6 +415,10 @@ export function CheckoutForm() {
 
   /* ------------------------------ Order placed ------------------------------ */
   if (placed) {
+    const payment = placed.payment;
+    const gatewayLabel = payment ? PAYMENT_METHOD_LABELS[payment.gateway] : null;
+    const trackHref = `/track-order?order=${encodeURIComponent(placed.order.orderNumber)}&placed=1`;
+
     return (
       <div className="shell py-12 sm:py-16">
         <div className="mx-auto max-w-2xl border-2 border-navy bg-yellow p-6 text-center text-navy shadow-[8px_8px_0_0_#07112B] sm:p-10">
@@ -358,21 +426,60 @@ export function CheckoutForm() {
             className="mx-auto flex h-14 w-14 items-center justify-center bg-navy text-yellow"
             aria-hidden="true"
           >
-            <Check className="h-7 w-7" />
+            {payment ? <LoaderCircle className="h-7 w-7 animate-spin" /> : <Check className="h-7 w-7" />}
           </span>
-          <h2 className="display mt-5 text-4xl leading-none sm:text-5xl">Order placed.</h2>
-          <p className="mt-3 text-base leading-relaxed text-navy/80">
-            Your demo order{" "}
-            <strong className="font-semibold text-navy">{placed.order.orderNumber}</strong> has been
-            recorded. Taking you to tracking…
-          </p>
-          <Link
-            href={`/track-order?order=${encodeURIComponent(placed.order.orderNumber)}&placed=1`}
-            className="btn btn-navy mt-6"
-          >
-            Track order
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          <h2 className="display mt-5 text-4xl leading-none sm:text-5xl">
+            {payment ? `Continue to ${gatewayLabel}.` : "Order placed."}
+          </h2>
+          {payment ? (
+            <>
+              <p className="mt-3 text-base leading-relaxed text-navy/80">
+                Order{" "}
+                <strong className="font-semibold text-navy">{placed.order.orderNumber}</strong> is
+                reserved. Complete payment on {gatewayLabel}&apos;s secure page to confirm it —
+                we&apos;ll bring you back to the shop with the result.
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-navy/65">
+                Taking you to {gatewayLabel} now. Your items stay reserved for 30 minutes while the
+                payment is pending.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => redirectToPayment(payment)}
+                  className="btn btn-navy"
+                >
+                  Continue to {gatewayLabel}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <Link href={trackHref} className="btn btn-outline-dark">
+                  Track order
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-3 text-base leading-relaxed text-navy/80">
+                {placed.order.paymentIsDemo ? (
+                  <>
+                    Your demo order{" "}
+                    <strong className="font-semibold text-navy">{placed.order.orderNumber}</strong>{" "}
+                    has been recorded. Taking you to tracking…
+                  </>
+                ) : (
+                  <>
+                    Order{" "}
+                    <strong className="font-semibold text-navy">{placed.order.orderNumber}</strong>{" "}
+                    is confirmed. Pay cash when it arrives — taking you to tracking…
+                  </>
+                )}
+              </p>
+              <Link href={trackHref} className="btn btn-navy mt-6">
+                Track order
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </>
+          )}
         </div>
       </div>
     );
@@ -568,9 +675,19 @@ export function CheckoutForm() {
                 <p className="flex items-start gap-2.5 text-sm leading-relaxed text-white/65">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-yellow" aria-hidden="true" />
                   <span>
-                    <strong className="font-semibold text-white">Demo checkout.</strong> No real
-                    payment is taken, no order is shipped, and we never ask for a wallet PIN,
-                    OTP, password or card number.
+                    {USE_MOCK ? (
+                      <>
+                        <strong className="font-semibold text-white">Demo checkout.</strong> No
+                        real payment is taken, no order is shipped, and we never ask for a wallet
+                        PIN, OTP, password or card number.
+                      </>
+                    ) : (
+                      <>
+                        <strong className="font-semibold text-white">Secure checkout.</strong>{" "}
+                        Online payments are completed on eSewa or Khalti&apos;s secure page. We
+                        never ask for your wallet PIN, OTP, password or card number on this site.
+                      </>
+                    )}
                   </span>
                 </p>
               </div>
@@ -881,23 +998,51 @@ export function CheckoutForm() {
           <FormSection
             step="03"
             title="Payment"
-            description="Online options are demo only. We never ask for a PIN, OTP, password or card details."
+            description={
+              USE_MOCK
+                ? "Online options are demo only. We never ask for a PIN, OTP, password or card details."
+                : "Choose an available payment method. Online payments are completed on the provider's secure page."
+            }
             icon={<CreditCard className="h-5 w-5" />}
           >
             <fieldset>
               <legend className="sr-only">Payment method</legend>
               <div className="space-y-3">
                 {PAYMENT_OPTIONS.map((option) => {
-                  const checked = form.paymentMethod === option.value;
+                  const state = methods[option.value];
+                  const available = state.enabled;
+                  const checked = form.paymentMethod === option.value && available;
                   const Icon = option.value === "esewa" ? Wallet : option.value === "khalti" ? CreditCard : Banknote;
+                  const tag = !available
+                    ? "Unavailable"
+                    : option.online
+                      ? USE_MOCK
+                        ? "Demo online"
+                        : state.mode === "live"
+                          ? "Live"
+                          : "Sandbox"
+                      : "Pay in cash";
+                  const description = !available
+                    ? `${option.label} is not available right now.`
+                    : option.online
+                      ? USE_MOCK
+                        ? "Simulated wallet payment. No real money is charged."
+                        : `Pay securely on ${option.label}'s checkout page.`
+                      : USE_MOCK
+                        ? "Pay the rider in cash when your order arrives (demo)."
+                        : "Pay the rider in cash when your order arrives.";
                   return (
                     <label
                       key={option.value}
                       className={cn(
-                        "flex cursor-pointer items-start gap-3.5 border-2 p-4 transition-colors focus-within:ring-2 focus-within:ring-royal focus-within:ring-offset-2 sm:gap-4",
-                        checked
-                          ? "border-navy bg-yellow text-navy shadow-[4px_4px_0_0_#07112B]"
-                          : "border-navy/15 bg-white text-navy hover:border-navy",
+                        "flex items-start gap-3.5 border-2 p-4 transition-colors sm:gap-4",
+                        available
+                          ? "cursor-pointer focus-within:ring-2 focus-within:ring-royal focus-within:ring-offset-2"
+                          : "cursor-not-allowed border-navy/10 bg-navy/[0.03] text-navy/45",
+                        available &&
+                          (checked
+                            ? "border-navy bg-yellow text-navy shadow-[4px_4px_0_0_#07112B]"
+                            : "border-navy/15 bg-white text-navy hover:border-navy"),
                       )}
                     >
                       <input
@@ -908,12 +1053,13 @@ export function CheckoutForm() {
                         checked={checked}
                         onChange={() => setField("paymentMethod", option.value)}
                         className="sr-only"
-                        disabled={submitting}
+                        disabled={submitting || !available}
                       />
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-navy",
+                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2",
+                          available ? "border-navy" : "border-navy/25",
                           checked ? "bg-navy" : "bg-white",
                         )}
                       >
@@ -922,7 +1068,11 @@ export function CheckoutForm() {
                       <span
                         className={cn(
                           "flex h-10 w-10 shrink-0 items-center justify-center",
-                          checked ? "bg-navy text-yellow" : "bg-navy/5 text-royal",
+                          !available
+                            ? "bg-navy/5 text-navy/35"
+                            : checked
+                              ? "bg-navy text-yellow"
+                              : "bg-navy/5 text-royal",
                         )}
                         aria-hidden="true"
                       >
@@ -936,14 +1086,23 @@ export function CheckoutForm() {
                           <span
                             className={cn(
                               "inline-flex items-center px-2 py-0.5 font-condensed text-[0.64rem] font-extrabold uppercase tracking-[0.13em]",
-                              checked ? "bg-navy text-yellow" : "bg-yellow text-navy",
+                              !available
+                                ? "bg-navy/10 text-navy/50"
+                                : checked
+                                  ? "bg-navy text-yellow"
+                                  : "bg-yellow text-navy",
                             )}
                           >
-                            {option.tag}
+                            {tag}
                           </span>
                         </span>
-                        <span className="mt-1.5 block text-sm leading-snug text-navy/70">
-                          {option.description}
+                        <span
+                          className={cn(
+                            "mt-1.5 block text-sm leading-snug",
+                            available ? "text-navy/70" : "text-navy/45",
+                          )}
+                        >
+                          {description}
                         </span>
                       </span>
                     </label>
@@ -955,25 +1114,64 @@ export function CheckoutForm() {
               ) : null}
             </fieldset>
 
-            {selectedPayment?.online ? (
-              <div className="mt-4 flex items-start gap-3 border-2 border-navy bg-white p-4 text-sm leading-relaxed text-navy/80">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-royal" aria-hidden="true" />
-                <p>
-                  <strong className="font-semibold text-navy">
-                    {selectedPayment.label} is a demo payment method.
-                  </strong>{" "}
-                  Placing your order simulates a successful payment instantly. You will not leave
-                  this site, no real money is charged, and you will never be asked for a{" "}
-                  {selectedPayment.label} PIN, OTP, password or card details.
-                </p>
-              </div>
+            {!methodsReady ? (
+              <p role="status" className="mt-3 flex items-center gap-2 text-xs text-navy/55">
+                <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Checking payment options…
+              </p>
+            ) : paymentMethodsError ? (
+              <p role="status" className="mt-3 text-xs leading-relaxed text-navy/60">
+                We couldn&apos;t check online payment availability, so only Cash on Delivery is
+                available right now.
+              </p>
+            ) : null}
+
+            {selectedOption.online ? (
+              USE_MOCK ? (
+                <div className="mt-4 flex items-start gap-3 border-2 border-navy bg-white p-4 text-sm leading-relaxed text-navy/80">
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-royal" aria-hidden="true" />
+                  <p>
+                    <strong className="font-semibold text-navy">
+                      {selectedOption.label} is a demo payment method.
+                    </strong>{" "}
+                    Placing your order simulates a successful payment instantly. You will not leave
+                    this site, no real money is charged, and you will never be asked for a{" "}
+                    {selectedOption.label} PIN, OTP, password or card details.
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-4 flex items-start gap-3 border-2 border-navy bg-white p-4 text-sm leading-relaxed text-navy/80">
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-royal" aria-hidden="true" />
+                  <p>
+                    <strong className="font-semibold text-navy">
+                      {selectedMode === "sandbox"
+                        ? `${selectedOption.label} is in sandbox (test) mode.`
+                        : `You'll continue to ${selectedOption.label} to pay.`}
+                    </strong>{" "}
+                    {selectedMode === "sandbox" ? "No real money will be charged. " : ""}
+                    We never see or store your {selectedOption.label} PIN, OTP, password or card
+                    details. Your order is confirmed only after {selectedOption.label} verifies the
+                    payment.
+                  </p>
+                </div>
+              )
             ) : (
               <div className="mt-4 flex items-start gap-3 border-2 border-navy bg-white p-4 text-sm leading-relaxed text-navy/80">
                 <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-royal" aria-hidden="true" />
                 <p>
-                  <strong className="font-semibold text-navy">Cash on Delivery.</strong> You would
-                  normally pay the rider in cash when the order arrives. In this demo store no
-                  real delivery takes place and no cash is collected.
+                  {USE_MOCK ? (
+                    <>
+                      <strong className="font-semibold text-navy">Cash on Delivery.</strong> You
+                      would normally pay the rider in cash when the order arrives. In this demo
+                      store no real delivery takes place and no cash is collected.
+                    </>
+                  ) : (
+                    <>
+                      <strong className="font-semibold text-navy">Cash on Delivery.</strong> Pay the
+                      rider in cash when your order arrives. Your order is confirmed now and marked
+                      unpaid until delivery.
+                    </>
+                  )}
                 </p>
               </div>
             )}
@@ -983,7 +1181,11 @@ export function CheckoutForm() {
           <FormSection
             step="04"
             title="Confirm & place order"
-            description="One last check. This demo does not create a real order or shipment."
+            description={
+              USE_MOCK
+                ? "One last check. This demo does not create a real order or shipment."
+                : "One last check. Review your details before continuing to payment."
+            }
             icon={<Package className="h-5 w-5" />}
           >
             <div
@@ -1006,9 +1208,26 @@ export function CheckoutForm() {
                   className="mt-0.5 h-5 w-5 shrink-0 accent-[#07112B]"
                 />
                 <span className="text-sm leading-relaxed text-navy/80 sm:text-[0.95rem]">
-                  I understand this is a <strong className="font-semibold text-navy">demo store</strong>.
-                  No real payment will be taken, online payments are simulated, and no order will be
-                  shipped.
+                  {USE_MOCK ? (
+                    <>
+                      I understand this is a{" "}
+                      <strong className="font-semibold text-navy">demo store</strong>. No real
+                      payment will be taken, online payments are simulated, and no order will be
+                      shipped.
+                    </>
+                  ) : selectedOption.online ? (
+                    <>
+                      I confirm my contact and delivery details are correct, and I understand this
+                      order is confirmed only after{" "}
+                      <strong className="font-semibold text-navy">{selectedOption.label}</strong>{" "}
+                      payment is verified.
+                    </>
+                  ) : (
+                    <>
+                      I confirm my contact and delivery details are correct, and I understand
+                      payment will be collected in cash on delivery.
+                    </>
+                  )}
                 </span>
               </label>
               {errors.confirmDemo ? (
@@ -1020,13 +1239,17 @@ export function CheckoutForm() {
               <ul className="space-y-1.5 text-sm text-navy/65">
                 <li className="flex items-center gap-2">
                   <LockKeyhole className="h-4 w-4 text-royal" aria-hidden="true" />
-                  Secure demo checkout — no card or wallet details collected
+                  {USE_MOCK
+                    ? "Secure demo checkout — no card or wallet details collected"
+                    : "Secure checkout — wallet details are entered only on the gateway page"}
                 </li>
                 <li className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-royal" aria-hidden="true" />
                   {USE_MOCK
                     ? "Mock service: saved in this browser only"
-                    : "Order status is confirmed by the store service"}
+                    : selectedOption.online
+                      ? "Online orders are confirmed after payment is verified"
+                      : "Order status is confirmed by the store service"}
                 </li>
               </ul>
             </div>
@@ -1039,19 +1262,31 @@ export function CheckoutForm() {
               {submitting ? (
                 <>
                   <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" />
-                  Placing demo order…
+                  {USE_MOCK
+                    ? "Placing demo order…"
+                    : selectedOption.online
+                      ? `Redirecting to ${selectedOption.label}…`
+                      : "Placing order…"}
                 </>
               ) : (
                 <>
                   <LockKeyhole className="h-5 w-5" aria-hidden="true" />
-                  {quote && quote.total !== null
-                    ? `Place demo order · ${formatNpr(quote.total)}`
-                    : "Place demo order"}
+                  {USE_MOCK
+                    ? quote && quote.total !== null
+                      ? `Place demo order · ${formatNpr(quote.total)}`
+                      : "Place demo order"
+                    : selectedOption.online
+                      ? quote && quote.total !== null
+                        ? `Pay with ${selectedOption.label} · ${formatNpr(quote.total)}`
+                        : `Pay with ${selectedOption.label}`
+                      : quote && quote.total !== null
+                        ? `Place order · ${formatNpr(quote.total)}`
+                        : "Place order"}
                 </>
               )}
             </button>
             <p className="mt-3 text-center text-xs leading-relaxed text-navy/50">
-              By placing this demo order you agree to the{" "}
+              By placing this {USE_MOCK ? "demo " : ""}order you agree to the{" "}
               <Link href="/delivery-returns" className="font-semibold text-royal underline underline-offset-2">
                 delivery &amp; returns policy
               </Link>{" "}
@@ -1069,7 +1304,11 @@ export function CheckoutForm() {
                     ? "Update your bag before placing the order."
                     : quoteRefreshing || quoteLoading
                       ? "Confirming prices and delivery…"
-                      : "Ordering is unavailable right now."}
+                      : !methodsReady
+                        ? "Checking payment options…"
+                        : !selectedAvailable
+                          ? "Choose an available payment method."
+                          : "Ordering is unavailable right now."}
               </p>
             ) : null}
           </FormSection>

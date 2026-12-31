@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/PageHero";
 import { CartView } from "@/components/shop/CartView";
+import { USE_MOCK } from "@/lib/services";
 
 export const metadata: Metadata = {
   title: "Your Bag",
-  description: "Review the items in your Dhangadhi FC demo store bag before checkout.",
+  description: "Review the items in your Dhangadhi FC store bag before checkout.",
 };
 
 export default function CartPage() {
   return (
     <>
       <PageHero
-        eyebrow="Club store · Demo"
+        eyebrow={USE_MOCK ? "Club store · Demo" : "Club store"}
         crumbs={[
           { label: "Home", href: "/" },
           { label: "Shop", href: "/shop" },

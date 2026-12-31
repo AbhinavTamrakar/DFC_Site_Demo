@@ -62,6 +62,14 @@ export interface ClubInfo {
   hero_image_url: string | null;
 }
 
+/** Public branding uploaded from Admin → Site Settings. Null values mean "use the bundled crest". */
+export interface SiteBranding {
+  logoUrl: string | null;
+  faviconUrl: string | null;
+  /** ISO-8601 timestamp used as a cache-busting version for favicon links. */
+  updatedAt: string | null;
+}
+
 /* -------------------------------------------------------------------------- */
 /*                                   Squad                                    */
 /* -------------------------------------------------------------------------- */
@@ -190,6 +198,8 @@ export interface Product {
   imageUrl: string;
   imageAlt: string;
   description: string;
+  /** Optional admin-set merchandising label, e.g. "New" or "Limited". */
+  badge?: string | null;
   details: string[];
   sizes: Size[];
   /** Authoritative stock is always re-checked by the backend at quote/order time. */
@@ -251,14 +261,49 @@ export interface CartQuote {
 /* -------------------------------------------------------------------------- */
 
 export type PaymentMethod = "esewa" | "khalti" | "cod";
-export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
+export type PaymentStatus =
+  | "unpaid"
+  | "pending"
+  | "paid"
+  | "failed"
+  | "cancelled"
+  | "expired"
+  | "refunded";
 export type OrderStatus =
   | "placed"
+  | "pending"
   | "confirmed"
+  | "processing"
   | "packed"
   | "shipped"
   | "delivered"
   | "cancelled";
+
+export type PaymentGatewayMode = "sandbox" | "live";
+
+export interface PaymentMethodAvailability {
+  enabled: boolean;
+  mode: PaymentGatewayMode | null;
+}
+
+export interface PaymentMethods {
+  esewa: PaymentMethodAvailability;
+  khalti: PaymentMethodAvailability;
+  cod: PaymentMethodAvailability;
+}
+
+export type PaymentRedirect =
+  | {
+      gateway: "esewa" | "khalti";
+      type: "form_post";
+      url: string;
+      fields: Record<string, string>;
+    }
+  | {
+      gateway: "esewa" | "khalti";
+      type: "redirect";
+      url: string;
+    };
 
 export interface CustomerDetails {
   fullName: string;
@@ -304,7 +349,7 @@ export interface Order {
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
-  /** True for every order in this frontend demo; online payments are never real. */
+  /** True only for orders placed through the in-browser mock service. */
   paymentIsDemo: boolean;
   items: OrderItem[];
   itemCount: number;
@@ -329,6 +374,8 @@ export interface OrderTrackingDetails {
 export interface PlaceOrderResult {
   order: Order;
   tracking: OrderTrackingDetails;
+  /** Present for configured online gateways; tells the browser how to reach the provider. */
+  payment?: PaymentRedirect;
 }
 
 export interface TrackOrderInput {

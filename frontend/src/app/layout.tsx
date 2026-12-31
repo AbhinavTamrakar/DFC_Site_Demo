@@ -15,6 +15,7 @@ import "@fontsource/barlow/700.css";
 import "./globals.css";
 
 import { PublicChrome } from "@/components/layout/PublicChrome";
+import { BrandingProvider } from "@/lib/branding/branding-context";
 import { CartProvider } from "@/lib/cart/cart-context";
 
 export const metadata: Metadata = {
@@ -49,9 +50,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body className="min-h-screen bg-white font-sans text-navy antialiased">
-        <CartProvider>
-          <PublicChrome>{children}</PublicChrome>
-        </CartProvider>
+        <BrandingProvider>
+          <CartProvider>
+            <PublicChrome>{children}</PublicChrome>
+          </CartProvider>
+        </BrandingProvider>
       </body>
     </html>
   );

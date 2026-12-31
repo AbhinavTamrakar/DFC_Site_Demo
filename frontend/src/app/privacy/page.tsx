@@ -12,11 +12,13 @@ import {
   UserRound,
 } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { USE_MOCK } from "@/lib/services";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description:
-    "How the Dhangadhi FC demo store handles your information: what stays in your browser, what checkout sends to the store service, and what is never collected.",
+  description: USE_MOCK
+    ? "How the Dhangadhi FC demo store handles your information: what stays in your browser, what checkout sends to the store service, and what is never collected."
+    : "How the Dhangadhi FC store handles your information: what stays in your browser, what checkout sends to the store service and payment provider, and what is never collected.",
 };
 
 const PAGE_LINKS = [
@@ -26,7 +28,7 @@ const PAGE_LINKS = [
   { href: "#never-collected", label: "What is never collected" },
   { href: "#how-used", label: "How it is used" },
   { href: "#your-choices", label: "Your choices" },
-  { href: "#demo-vs-live", label: "Demo vs live backend" },
+  { href: "#demo-vs-live", label: USE_MOCK ? "Demo vs live backend" : "How the store works" },
 ];
 
 const DEVICE_STORAGE = [
@@ -86,12 +88,12 @@ export default function PrivacyPage() {
               <div data-reveal className="border-2 border-navy bg-yellow p-5 text-navy">
                 <p className="flex items-center gap-2 font-condensed text-sm font-extrabold uppercase tracking-[0.13em]">
                   <Info className="h-4 w-4" aria-hidden="true" />
-                  Demo privacy notice
+                  {USE_MOCK ? "Demo privacy notice" : "Privacy notice"}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-navy/80">
-                  This notice explains how the frontend demo handles information today. It is
-                  written to be replaced by the club&apos;s final privacy policy once a live
-                  backend and real payments are connected.
+                  {USE_MOCK
+                    ? "This notice explains how the frontend demo handles information today. It is written to be replaced by the club's final privacy policy once a live backend and real payments are connected."
+                    : "This notice explains what the Dhangadhi FC storefront and its connected backend handle when you browse, place an order or pay online."}
                 </p>
                 <Link href="/contact" className="btn btn-navy mt-4 min-h-10 px-4 text-sm">
                   Privacy question
@@ -131,8 +133,9 @@ export default function PrivacyPage() {
               </h2>
               <div className="mt-4 space-y-4 text-[1.02rem] leading-relaxed text-navy/75">
                 <p>
-                  Dhangadhi FC&apos;s website is currently a frontend demo. There are no user
-                  accounts, no advertising trackers and no analytics scripts built into it.
+                  {USE_MOCK
+                    ? "Dhangadhi FC's website is currently a frontend demo. There are no user accounts, no advertising trackers and no analytics scripts built into it."
+                    : "Dhangadhi FC's storefront has no customer accounts, no advertising trackers and no third-party analytics scripts. Anonymous page-view counts help the club understand traffic."}
                 </p>
                 <p>
                   In mock mode, everything you do — adding to your bag, checking out and tracking
@@ -158,8 +161,8 @@ export default function PrivacyPage() {
                 What stays in <span className="serif-accent font-normal text-royal">your browser.</span>
               </h2>
               <p className="mt-4 text-[1.02rem] leading-relaxed text-navy/75">
-                The demo uses your browser&apos;s local and session storage — not cookies — for
-                these things:
+                The storefront uses your browser&apos;s local and session storage — not cookies —
+                for these things:
               </p>
 
               <ul className="mt-6 space-y-4">
@@ -283,7 +286,7 @@ export default function PrivacyPage() {
                       What is <span className="serif-accent font-normal text-royal">never collected.</span>
                     </h2>
                     <p className="mt-3 max-w-xl text-sm leading-relaxed text-navy/80 sm:text-base">
-                      The store never asks for, and the demo frontend never receives:
+                      The store never asks for, and this frontend never receives:
                     </p>
                   </div>
                 </div>
@@ -307,9 +310,9 @@ export default function PrivacyPage() {
                 </ul>
                 <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-navy/75">
                   <CreditCard className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  Online payments are demo only. When real wallet payments are added later, they
-                  will happen on the payment provider&apos;s own secure page — never by asking you
-                  to type a PIN or OTP here.
+                  {USE_MOCK
+                    ? "Online payments are demo only. When real wallet payments are added later, they will happen on the payment provider's own secure page — never by asking you to type a PIN or OTP here."
+                    : "Online payments happen on eSewa or Khalti's own secure page and are verified by the store's backend — never by asking you to type a PIN or OTP here."}
                 </p>
               </div>
             </section>
@@ -412,10 +415,18 @@ export default function PrivacyPage() {
             <section data-reveal id="demo-vs-live" className="scroll-mt-28" aria-labelledby="live-heading">
               <p className="eyebrow text-royal">
                 <span aria-hidden="true" className="h-0.5 w-8 bg-royal" />
-                Demo vs live backend
+                {USE_MOCK ? "Demo vs live backend" : "How the store works"}
               </p>
               <h2 id="live-heading" className="display mt-3 text-[clamp(2.1rem,4.8vw,3.4rem)] text-navy">
-                What changes when the <span className="serif-accent font-normal text-royal">backend arrives.</span>
+                {USE_MOCK ? (
+                  <>
+                    What changes when the <span className="serif-accent font-normal text-royal">backend arrives.</span>
+                  </>
+                ) : (
+                  <>
+                    What the <span className="serif-accent font-normal text-royal">backend stores.</span>
+                  </>
+                )}
               </h2>
               <div className="mt-4 space-y-4 text-[1.02rem] leading-relaxed text-navy/75">
                 <p>
@@ -425,11 +436,9 @@ export default function PrivacyPage() {
                   browser using Nepal time and is never shown on the bag, checkout or order pages.
                 </p>
                 <p>
-                  When the store is switched to its REST backend, the same forms send their
-                  details to the club&apos;s API so it can decide prices, stock, delivery fees,
-                  order status and payment status. The backend will keep order and contact
-                  records under the club&apos;s final privacy policy, which will replace this
-                  demo notice.
+                  {USE_MOCK
+                    ? "When the store is switched to its REST backend, the same forms send their details to the club's API so it can decide prices, stock, delivery fees, order status and payment status. The backend will keep order and contact records under the club's final privacy policy."
+                    : "When the store runs on its REST backend, the same forms send their details to the club's API so it can decide prices, stock, delivery fees, order status and payment status. The backend stores order and contact records, and online payments are verified with eSewa or Khalti (the store never receives your wallet PIN or OTP)."}
                 </p>
                 <p>
                   No secrets, API keys or payment credentials are stored in this frontend. Only

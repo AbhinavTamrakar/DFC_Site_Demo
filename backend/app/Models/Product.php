@@ -22,6 +22,7 @@ class Product extends Model
         'image_url',
         'image_alt',
         'description',
+        'badge',
         'details',
         'sizes',
         'stock',

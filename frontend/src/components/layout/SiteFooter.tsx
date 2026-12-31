@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import { Wordmark } from "@/components/Wordmark";
 import { InstagramIcon } from "@/components/icons";
+import { USE_MOCK } from "@/lib/services";
 
 const CLUB_LINKS = [
   { href: "/club", label: "Our story" },
@@ -69,7 +70,8 @@ export function SiteFooter() {
               Delivery
             </p>
             <p className="mt-1.5 leading-relaxed">
-              Free inside Kathmandu Valley. Rs 200 for the rest of Nepal (demo).
+              Free inside Kathmandu Valley. Rs 200 for the rest of Nepal
+              {USE_MOCK ? " (demo)" : ""}.
             </p>
           </div>
           <div>
@@ -77,7 +79,10 @@ export function SiteFooter() {
               Payment
             </p>
             <p className="mt-1.5 leading-relaxed">
-              eSewa · Khalti · Cash on Delivery. Online payments are demo only.
+              eSewa · Khalti · Cash on Delivery.{" "}
+              {USE_MOCK
+                ? "Online payments are demo only."
+                : "Online payments are verified by the provider."}
             </p>
           </div>
           <div>
@@ -85,13 +90,18 @@ export function SiteFooter() {
               Please note
             </p>
             <p className="mt-1.5 leading-relaxed">
-              Frontend demo. No real orders, payments or deliveries are processed.
+              {USE_MOCK
+                ? "Frontend demo. No real orders, payments or deliveries are processed."
+                : "Store orders are managed by Dhangadhi FC."}
             </p>
           </div>
         </div>
 
         <div className="flex flex-col gap-2 border-t border-white/10 py-6 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Dhangadhi FC. Demo storefront.</p>
+          <p>
+            © {new Date().getFullYear()} Dhangadhi FC.{" "}
+            {USE_MOCK ? "Demo storefront." : "Club storefront."}
+          </p>
           <p className="font-condensed text-[0.72rem] font-semibold uppercase tracking-[0.16em]">
             Built for the Far-West · Nepal
           </p>

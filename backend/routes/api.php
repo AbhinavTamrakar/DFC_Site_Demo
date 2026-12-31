@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MatchAdminController;
 use App\Http\Controllers\Admin\NewsAdminController;
 use App\Http\Controllers\Admin\OrderAdminController;
+use App\Http\Controllers\Admin\PaymentGatewayController;
 use App\Http\Controllers\Admin\ProductAdminController;
 use App\Http\Controllers\Admin\SettingAdminController;
 use App\Http\Controllers\Admin\SquadAdminController;
@@ -18,7 +19,9 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\MatchController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SquadController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +33,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/club', [ClubController::class, 'show']);
+Route::get('/settings', [SettingController::class, 'show']);
 Route::get('/squad', [SquadController::class, 'index']);
 Route::get('/matches/results', [MatchController::class, 'results']);
 Route::get('/matches/upcoming', [MatchController::class, 'upcoming']);
@@ -40,6 +44,11 @@ Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{slug}', [ProductController::class, 'show']);
 
 Route::post('/cart/quote', [CartController::class, 'quote']);
+
+Route::get('/payments/methods', [PaymentController::class, 'methods']);
+Route::get('/payments/esewa/success', [PaymentController::class, 'esewaSuccess'])->middleware('throttle:payment-callbacks');
+Route::get('/payments/esewa/failure', [PaymentController::class, 'esewaFailure'])->middleware('throttle:payment-callbacks');
+Route::get('/payments/khalti/return', [PaymentController::class, 'khaltiReturn'])->middleware('throttle:payment-callbacks');
 
 Route::post('/orders/track', [OrderController::class, 'track'])->middleware('throttle:order-tracking');
 Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:orders');
@@ -109,6 +118,8 @@ Route::prefix('admin')->group(function () {
         // Products
         Route::get('/products', [ProductAdminController::class, 'index']);
         Route::post('/products', [ProductAdminController::class, 'store']);
+        Route::post('/products/import', [ProductAdminController::class, 'import']);
+        Route::put('/products/reorder', [ProductAdminController::class, 'reorder']);
         Route::put('/products/{product}', [ProductAdminController::class, 'update']);
         Route::delete('/products/{product}', [ProductAdminController::class, 'destroy']);
 
@@ -125,6 +136,10 @@ Route::prefix('admin')->group(function () {
         Route::get('/settings', [SettingAdminController::class, 'show']);
         Route::put('/settings', [SettingAdminController::class, 'update']);
         Route::post('/settings/upload', [SettingAdminController::class, 'upload']);
+
+        // Payment gateways (eSewa / Khalti)
+        Route::get('/payment-gateways', [PaymentGatewayController::class, 'index']);
+        Route::put('/payment-gateways/{gateway}', [PaymentGatewayController::class, 'update']);
 
         // Shared Image Upload
         Route::post('/upload', [UploadAdminController::class, 'store']);

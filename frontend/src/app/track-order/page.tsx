@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/PageHero";
 import { TrackOrderView } from "@/components/shop/TrackOrderView";
+import { USE_MOCK } from "@/lib/services";
 
 export const metadata: Metadata = {
   title: "Track Order",
   description:
-    "Track a Dhangadhi FC demo store order with your order number and phone number. Demo orders only.",
+    "Track a Dhangadhi FC store order with your order number and phone number.",
 };
 
 interface TrackOrderPageProps {
@@ -22,7 +23,7 @@ export default async function TrackOrderPage({ searchParams }: TrackOrderPagePro
   return (
     <>
       <PageHero
-        eyebrow="Club store · Demo"
+        eyebrow={USE_MOCK ? "Club store · Demo" : "Club store"}
         crumbs={[
           { label: "Home", href: "/" },
           { label: "Track order" },
@@ -32,7 +33,11 @@ export default async function TrackOrderPage({ searchParams }: TrackOrderPagePro
             Track your <span className="text-yellow">order.</span>
           </>
         }
-        description="See where a demo order has got to. Enter your order number and the phone number used at checkout — or open the order you just placed."
+        description={
+          USE_MOCK
+            ? "See where a demo order has got to. Enter your order number and the phone number used at checkout — or open the order you just placed."
+            : "See your order status and payment confirmation. Enter your order number and the phone number used at checkout — or open the order you just placed."
+        }
         watermark="TRACK"
       />
       <section className="bg-white">

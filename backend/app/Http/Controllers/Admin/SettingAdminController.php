@@ -12,17 +12,27 @@ class SettingAdminController extends Controller
 {
     public function show(): JsonResponse
     {
-        $settings = SiteSetting::first() ?? new SiteSetting([
-            'social_links' => [
-                'facebook' => '',
-                'instagram' => '',
-                'twitter' => '',
-                'youtube' => '',
-                'tiktok' => '',
+        $settings = SiteSetting::first();
+
+        return response()->json([
+            'data' => [
+                'id' => $settings?->id,
+                'logo_url' => $settings?->logo_url,
+                'favicon_url' => $settings?->favicon_url,
+                'contact_email' => $settings?->contact_email,
+                'contact_phone' => $settings?->contact_phone,
+                'contact_address' => $settings?->contact_address,
+                'social_links' => $settings?->social_links ?? [
+                    'facebook' => '',
+                    'instagram' => '',
+                    'twitter' => '',
+                    'youtube' => '',
+                    'tiktok' => '',
+                ],
+                'created_at' => $settings?->created_at?->toIso8601String(),
+                'updated_at' => $settings?->updated_at?->toIso8601String(),
             ],
         ]);
-
-        return response()->json(['data' => $settings]);
     }
 
     public function update(Request $request): JsonResponse

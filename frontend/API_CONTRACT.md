@@ -1,8 +1,9 @@
 # Dhangadhi FC — Backend API Contract
 
-This document describes the HTTP API expected by the Dhangadhi FC frontend. The frontend is a
-frontend-only demo: today every call goes to a typed in-browser **mock service layer**, and a future
-backend only needs to implement the endpoints below for the app to switch over.
+This document describes the HTTP API expected by the Dhangadhi FC frontend. Every call goes through a
+typed service boundary: either the in-browser **mock service layer** (demo mode, including demo
+payments) or the **REST backend** (the Laravel implementation in [`../backend`](../backend), including
+real eSewa and Khalti online payments). Switch between them with `NEXT_PUBLIC_USE_MOCK`.
 
 - **Source of truth for types:** `src/lib/types.ts`
 - **Frontend service boundary:** `src/lib/services/contracts.ts` (`Services` interface)
@@ -39,12 +40,12 @@ Rules:
 
 | Aspect | Convention |
 | --- | --- |
-| Method | `GET` for catalog reads, `POST` for quote, orders, tracking and contact |
+| Method | `GET` for catalog/payment-method reads, `POST` for quote, orders, tracking and contact; admin APIs also use `PUT`, `PATCH` and `DELETE` |
 | Headers sent | `Accept: application/json`; `Content-Type: application/json` on requests with a body |
 | Caching | Frontend sends `cache: "no-store"`; responses must not be cached as static for per-order data |
 | Timeout | 15 seconds. A timeout is surfaced as `408 timeout` |
-| Body | JSON for `POST`; no auth headers or cookies are required by the demo |
-| Auth | None for public reads and guest checkout. `POST /orders` returns an opaque tracking token the frontend stores in `sessionStorage` for the tab. |
+| Body | JSON for `POST`; no auth headers or cookies are required for public/guest endpoints |
+| Auth | None for public reads, payment methods and guest checkout. `POST /orders` returns an opaque tracking token the frontend stores in `sessionStorage` for the tab. Admin endpoints use a Sanctum bearer token (`Authorization: Bearer …`). |
 
 ### Success envelope
 
@@ -80,7 +81,7 @@ For any non-2xx response, return:
 }
 ```
 
-- `code` — stable machine-readable string (see [Error codes](#7-error-codes)).
+- `code` — stable machine-readable string (see [Error codes](#8-error-codes)).
 - `message` — **human-readable, safe to show to a customer**. The frontend displays this text
   directly in inline error notices and validation messages. Keep messages short and calm.
 - `details` — optional. For `cart_not_ready`, return the `CartQuoteIssue[]` array here.
@@ -108,8 +109,24 @@ These mirror `src/lib/types.ts`. Field names are camelCase and must match exactl
 ```ts
 type DeliveryZone = "inside_valley" | "outside_valley";
 type PaymentMethod = "esewa" | "khalti" | "cod";
-type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
-type OrderStatus = "placed" | "confirmed" | "packed" | "shipped" | "delivered" | "cancelled";
+type PaymentStatus =
+  | "unpaid"
+  | "pending"
+  | "paid"
+  | "failed"
+  | "cancelled"
+  | "expired"
+  | "refunded";
+type OrderStatus =
+  | "placed"
+  | "pending"
+  | "confirmed"
+  | "processing"
+  | "packed"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
+type PaymentGatewayMode = "sandbox" | "live";
 type ProductCategory = "jerseys" | "fanwear" | "accessories";
 type NewsCategory = "Club" | "Squad" | "Matchday" | "Store";
 type Size = "S" | "M" | "L" | "XL" | "XXL" | "One Size";
@@ -162,6 +179,19 @@ interface ClubInfo {
     image_url: string | null;
   }>; // empty [] until partners are announced
   hero_image_url: string | null;
+}
+```
+
+### Site branding
+
+```ts
+interface SiteBranding {
+  /** Admin-uploaded logo URL, or null to use the bundled crest. */
+  logoUrl: string | null;
+  /** Admin-uploaded favicon URL, or null to use the bundled crest. */
+  faviconUrl: string | null;
+  /** ISO-8601 timestamp of the last settings change, used to cache-bust the favicon link. */
+  updatedAt: string | null;
 }
 ```
 
@@ -343,7 +373,7 @@ interface Order {
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
-  paymentIsDemo: boolean;         // true for all demo orders
+  paymentIsDemo: boolean;         // true only for orders placed through the browser mock
   items: OrderItem[];
   itemCount: number;
   subtotal: number;
@@ -361,6 +391,36 @@ interface Order {
 interface OrderTrackingDetails {
   orderNumber: string;
   token: string;                  // opaque, short-lived; returned once at placement
+}
+
+interface PaymentMethodAvailability {
+  enabled: boolean;
+  mode: PaymentGatewayMode | null; // null for cod and in mock mode
+}
+
+interface PaymentMethods {
+  esewa: PaymentMethodAvailability;
+  khalti: PaymentMethodAvailability;
+  cod: PaymentMethodAvailability;
+}
+
+type PaymentRedirect =
+  | {
+      gateway: "esewa" | "khalti";
+      type: "form_post";        // browser submits a hidden POST form (eSewa ePay v2)
+      url: string;
+      fields: Record<string, string>;
+    }
+  | {
+      gateway: "esewa" | "khalti";
+      type: "redirect";         // browser navigates to the hosted checkout (Khalti KPG-2)
+      url: string;
+    };
+
+interface PlaceOrderResult {
+  order: Order;
+  tracking: OrderTrackingDetails;
+  payment?: PaymentRedirect;    // present for configured online gateways
 }
 ```
 
@@ -466,6 +526,28 @@ Returns the single `ClubInfo` object. Used by `/`, `/club`.
 
 > `sponsors` is empty until partners are announced; the UI shows "No sponsors announced yet." and
 > a "Become a partner" call to action. Do not populate it with unconfirmed brands.
+
+---
+
+### `GET /settings`
+
+Public branding for the storefront header, footer, matchday graphics and browser tab icon.
+Returns `null` URLs when no logo/favicon has been uploaded; the frontend then falls back to the
+bundled `/images/crest.png`. Only these safe fields are exposed publicly.
+
+```json
+{
+  "data": {
+    "logoUrl": "http://localhost:8000/storage/settings/abc123.png",
+    "faviconUrl": "http://localhost:8000/storage/settings/def456.ico",
+    "updatedAt": "2026-12-31T10:00:00+00:00"
+  }
+}
+```
+
+Admins upload files with `POST /admin/settings/upload` (`file`, `type: "logo" | "favicon"`), which
+stores them on the public disk under `settings/` and saves the resulting URL. Clearing a logo or
+favicon is done with `PUT /admin/settings` sending `logo_url: null` or `favicon_url: null`.
 
 ---
 
@@ -610,7 +692,7 @@ How the frontend uses the list (everything is evaluated in the browser, in `Asia
   qualify, `live` wins, then the soonest `scheduled` kickoff, then the most recently `finished` match.
 - Empty responses, failures, timeouts and malformed entries show **nothing** and never break the page.
 - The popup shows at most **once per match per visitor**: the match `id` is remembered in
-  `localStorage` under `dfc_matchday_seen_v1` (see [section 9](#9-local-storage-keys-used-by-the-frontend)).
+  `localStorage` under `dfc_matchday_seen_v1` (see [section 10](#10-local-storage-keys-used-by-the-frontend)).
   If storage is unavailable, the popup still works and stays dismissed for that page visit.
 - It is **never** shown on `/cart`, `/checkout` (payment) or `/track-order` (order) pages.
 - Popup content: `MATCHDAY` headline, Dhangadhi FC crest, both team names, home/away labels, kickoff
@@ -932,7 +1014,7 @@ sets payment status; the request carries no prices or totals.
 }
 ```
 
-Validation rules (mock; backend should match or be stricter):
+Validation rules:
 
 - `items` — at least one line, each a valid, in-stock product/size with a positive integer
   quantity and within stock.
@@ -944,20 +1026,47 @@ Validation rules (mock; backend should match or be stricter):
   strings.
 - `address.landmark` — optional.
 - `deliveryZone` — `"inside_valley"` or `"outside_valley"`.
-- `paymentMethod` — `"esewa"`, `"khalti"` or `"cod"`.
+- `paymentMethod` — `"esewa"`, `"khalti"` or `"cod"`. An online method must be enabled and fully
+  configured on the backend; otherwise the order is rejected with
+  `422 payment_gateway_unavailable`.
 
-#### Payment handling (demo)
+#### Payment handling
 
-- **`esewa` / `khalti`** are **demo online methods**. The mock immediately records
-  `paymentStatus: "paid"`, `paymentIsDemo: true` and never contacts a wallet provider. A future
-  live backend must not treat this contract as a real payment: real wallet payments should use the
-  provider's own redirect/API flow and only mark `paid` after server-side verification.
-- **`cod`** → `paymentStatus: "unpaid"`, `paymentIsDemo: true` (cash is collected on delivery in a
-  real shop).
+**REST backend (real payments):**
+
+- The frontend first calls `GET /payments/methods` and only offers enabled online gateways; if that
+  call fails it falls back to Cash on Delivery only. The backend still validates the method.
+- **`esewa` / `khalti`** — the backend re-prices and reserves stock, creates the order with
+  `status: "pending"`, `paymentStatus: "pending"`, `paymentIsDemo: false`, creates a
+  `payment_transactions` attempt with a unique `reference`, and `POST /orders` returns a `payment`
+  redirect payload in `data.payment`:
+  - eSewa ePay v2 → `{ "gateway": "esewa", "type": "form_post", "url": "...", "fields": { ... } }`.
+    The frontend builds a hidden form and POSTs it to eSewa.
+  - Khalti KPG-2 → `{ "gateway": "khalti", "type": "redirect", "url": "..." }`. The frontend
+    navigates to Khalti's hosted checkout page.
+- The browser returns to the backend callbacks (`/payments/esewa/success`, `/payments/esewa/failure`,
+  `/payments/khalti/return`). The backend verifies signatures/status server-side, then redirects the
+  browser to `{FRONTEND_URL}/shop?payment=success|pending|failed|cancelled&order=<orderNumber>&gateway=<esewa|khalti>`.
+  Only verified success confirms the order (`confirmed` + `paid`). Failed, cancelled or expired
+  attempts cancel the order and restore reserved stock. Abandoned pending orders expire after
+  `PAYMENT_PENDING_TTL_MINUTES` (default 30) and restore stock.
+- If starting the provider payment fails after the order was reserved, the attempt is marked failed,
+  the order is cancelled and stock restored, and `POST /orders` returns
+  `502 payment_initiation_failed`.
+- **`cod`** → order is created `confirmed` with `paymentStatus: "unpaid"`,
+  `paymentIsDemo: false`; cash is collected on delivery.
 - The frontend never collects or transmits wallet PINs, OTPs, passwords or card numbers, and the
   backend must never ask for them on this flow.
 
+**Mock service (demo mode):**
+
+- **`esewa` / `khalti`** simulate an instant successful payment: `paymentStatus: "paid"`,
+  `paymentIsDemo: true`, no provider is contacted, and no `payment` redirect is returned.
+- **`cod`** → `paymentStatus: "unpaid"`, `paymentIsDemo: true`.
+
 #### Response `201 Created`
+
+Mock-mode example (no `payment` field, `paymentIsDemo: true`):
 
 ```json
 {
@@ -1032,14 +1141,62 @@ Validation rules (mock; backend should match or be stricter):
 ```
 
 - The mock starts every new order at status `"confirmed"` with a `placed` and a `confirmed`
-  timeline event. Allowed statuses: `placed`, `confirmed`, `packed`, `shipped`, `delivered`,
-  `cancelled`.
+  timeline event. The real backend starts COD orders `confirmed` and online orders `pending`.
+  Allowed statuses: `placed`, `pending`, `confirmed`, `processing`, `packed`, `shipped`,
+  `delivered`, `cancelled`. `ORDER_STATUS_LABELS` maps `pending` to “Awaiting payment”.
 - `tracking.token` is an opaque secret returned **only** in this response. The frontend stores it
   in `sessionStorage` (`dfc_tracking_tokens_v1`) for the browser tab and sends it to
   `POST /orders/track` to open the order immediately. Backends should generate a random,
   high-entropy token, scope it to this order, and may expire it.
-- The frontend then clears the cart and navigates to
-  `/track-order?order=<orderNumber>&placed=1`, auto-fetching the order with the token.
+- For COD and mock orders, the frontend clears the cart and navigates to
+  `/track-order?order=<orderNumber>&placed=1`, auto-fetching the order with the token. For real
+  online orders it saves the token, clears the cart, and submits/navigates to `data.payment`
+  instead; the gateway returns the customer to the callback routes and then `/shop`.
+
+Real online order example (excerpt):
+
+```json
+{
+  "data": {
+    "order": {
+      "orderNumber": "DFC-2026-4821",
+      "status": "pending",
+      "paymentMethod": "esewa",
+      "paymentStatus": "pending",
+      "paymentIsDemo": false,
+      "events": [
+        {
+          "status": "placed",
+          "message": "Order placed. Awaiting eSewa payment confirmation.",
+          "occurredAt": "2026-12-28T10:15:00.000Z"
+        }
+      ]
+    },
+    "tracking": {
+      "orderNumber": "DFC-2026-4821",
+      "token": "b0b2c5b4-7c5f-4d0c-9a57-2f6a1d4e8c11"
+    },
+    "payment": {
+      "gateway": "esewa",
+      "type": "form_post",
+      "url": "https://rc-epay.esewa.com.np/api/epay/main/v2/form",
+      "fields": {
+        "amount": "2900",
+        "tax_amount": "0",
+        "total_amount": "2900",
+        "transaction_uuid": "DFC-2026-4821-1a2b3c4d",
+        "product_code": "EPAYTEST",
+        "product_service_charge": "0",
+        "product_delivery_charge": "0",
+        "success_url": "https://api.example.com/api/v1/payments/esewa/success",
+        "failure_url": "https://api.example.com/api/v1/payments/esewa/failure?reference=DFC-2026-4821-1a2b3c4d",
+        "signed_field_names": "total_amount,transaction_uuid,product_code",
+        "signature": "..."
+      }
+    }
+  }
+}
+```
 
 #### Errors
 
@@ -1051,6 +1208,9 @@ Validation rules (mock; backend should match or be stricter):
 | `422` | `invalid_phone` | Phone is not a valid 10-digit Nepal mobile |
 | `422` | `invalid_email` | Email present but malformed |
 | `422` | `invalid_address` | Any required address field missing |
+| `422` | `invalid_payment_method` | `paymentMethod` is not `esewa`, `khalti` or `cod` |
+| `422` | `payment_gateway_unavailable` | Online method is disabled or not fully configured |
+| `502` | `payment_initiation_failed` | Provider initiation failed after the order was reserved; the order is cancelled and stock restored |
 | `400` | `bad_request` | Malformed JSON body (frontend shows `error.message`) |
 | `409` | `out_of_stock` / `insufficient_stock` | Optional alternative to `cart_not_ready` if stock changed between quote and order; include a clear `message` |
 
@@ -1195,7 +1355,123 @@ order:
 
 ---
 
-## 6. Contact — `POST /contact`
+## 6. Payments
+
+### `GET /payments/methods`
+
+Public. Reports which checkout methods are currently available. `esewa` and `khalti` are enabled
+only when an admin has saved an enabled gateway with its credentials; `cod` is always enabled in
+REST mode. In mock mode all three are enabled with `mode: null` (demo payments).
+
+#### Response `200`
+
+```json
+{
+  "data": {
+    "esewa": { "enabled": true, "mode": "sandbox" },
+    "khalti": { "enabled": false, "mode": null },
+    "cod": { "enabled": true, "mode": null }
+  }
+}
+```
+
+The checkout form fetches this on mount, disables unavailable options, and defaults to Cash on
+Delivery if the request fails. The backend still validates `paymentMethod` on `POST /orders`
+(`422 payment_gateway_unavailable`).
+
+### Provider callbacks
+
+These routes are hit by the browser being redirected back from the provider (not called by the SPA
+fetch wrapper). They are rate-limited and never trust the browser's success claim on their own.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/payments/esewa/success?data=...` | Decodes and verifies the signed eSewa callback (reference, signature, product code, amount), checks the eSewa status API where needed, updates the attempt/order, then redirects |
+| `GET` | `/payments/esewa/failure?reference=...` | Marks the pending eSewa attempt cancelled, cancels the order, restores stock, then redirects with `payment=cancelled` |
+| `GET` | `/payments/khalti/return?pidx=...` | Looks up the payment by `pidx` server-side, updates the attempt/order, then redirects |
+
+After handling, browser callers are redirected to:
+
+```text
+{FRONTEND_URL}/shop?payment=success|pending|failed|cancelled&gateway=<esewa|khalti>&order=<orderNumber>
+```
+
+`order` is omitted when the attempt/order could not be identified. `/shop` shows a
+`PaymentReturnNotice` with a link to `/track-order?order=...`. JSON callers
+(`Accept: application/json`) receive:
+
+```json
+{
+  "data": {
+    "status": "success",
+    "gateway": "esewa",
+    "orderNumber": "DFC-2026-4821",
+    "paymentStatus": "paid",
+    "orderStatus": "confirmed",
+    "message": null
+  }
+}
+```
+
+Callbacks are idempotent and row-locked so duplicate or late callbacks cannot confirm an order or
+restore stock twice. Outcome mapping:
+
+- `success` → order `confirmed`, payment `paid`; timeline event `confirmed`.
+- `pending` → order and payment stay `pending`; the customer can check `/track-order` again.
+- `cancelled` → order `cancelled`, payment `cancelled`; reserved stock restored; timeline event `cancelled`.
+- `failed` → order `cancelled`, payment `failed`; reserved stock restored; timeline event `cancelled`.
+- eSewa `rejected` (reference/signature/product-code/amount mismatch) → result `failed` without
+  changing a still-pending order or its stock.
+- A verified payment arriving after the order was already cancelled marks the payment `paid`, keeps
+  the order `cancelled`, and adds a timeline note that the store should arrange a refund.
+- Abandoned pending orders are cancelled with `paymentStatus: "expired"` and stock restored after
+  `PAYMENT_PENDING_TTL_MINUTES` (default 30) by the scheduled `payments:expire` command.
+
+### Admin gateway settings
+
+Requires an admin bearer token.
+
+`GET /admin/payment-gateways` → `{ "data": { "gateways": { "esewa": <Gateway>, "khalti": <Gateway> } } }`:
+
+```ts
+interface AdminPaymentGateway {
+  gateway: "esewa" | "khalti";
+  label: string;
+  enabled: boolean;
+  mode: "sandbox" | "live";
+  merchant_code: string | null;       // eSewa only
+  secret_key_configured: boolean;     // secret itself is never returned
+  updated_at: string | null;
+  callback_url: string;               // {PAYMENT_CALLBACK_BASE_URL}/api/v1/payments/...
+}
+```
+
+`PUT /admin/payment-gateways/{esewa|khalti}` body (all optional; omitted fields keep their current
+value):
+
+| Field | Notes |
+| --- | --- |
+| `enabled` | boolean |
+| `mode` | `"sandbox"` or `"live"` (default `"sandbox"`) |
+| `merchant_code` | eSewa product code; required when enabling eSewa, ignored for Khalti |
+| `secret_key` | New secret; blank/omitted keeps the existing saved secret |
+| `clear_secret` | boolean; removes the saved secret (takes precedence over `secret_key`; gateway cannot remain enabled) |
+
+Response: `{ "data": { "gateway": <Gateway> } }`. Enabling without a secret key (or eSewa without a
+product code) returns `422 validation_failed`. Secrets are encrypted at rest with `APP_KEY` and are
+never returned by any endpoint.
+
+### Admin order payment fields
+
+`GET /admin/orders`, `GET /admin/orders/{id}` and `PATCH /admin/orders/{id}/status` return orders
+with: `payment_method`, `payment_status`, `payment_is_demo`, `payment_reference` (latest attempt
+reference), `provider_reference` (eSewa/gateway reference or Khalti `pidx`) and `payments` — an
+array of attempts `{ id, gateway, reference, provider_reference, amount, status, verified_at }`.
+Status updates accept `pending`, `processing`, `shipped`, `delivered` or `cancelled`.
+
+---
+
+## 7. Contact — `POST /contact`
 
 Submits a general, partnership or store-support enquiry. No account or auth required.
 
@@ -1246,7 +1522,7 @@ by email."). The mock does **not** send any email.
 
 ---
 
-## 7. Error codes
+## 8. Error codes
 
 ### Codes the mock / frontend can produce
 
@@ -1270,6 +1546,13 @@ by email."). The mock does **not** send any email.
 | `tracking_details_required` | 422 | Tracking phone/token missing. Inline error. |
 | `order_not_found` | 404 | Tracking lookup failed. Error notice + retry. |
 | `invalid_message` | 422 | Contact message too short. Inline error. |
+| `invalid_items` | 422 | Order/quote items are not a non-empty list, or an item shape is malformed. |
+| `invalid_delivery_zone` | 422 | Cart quote `deliveryZone` is unknown. |
+| `invalid_payment_method` | 422 | Checkout `paymentMethod` is not `esewa`, `khalti` or `cod`. |
+| `payment_gateway_unavailable` | 422 | Chosen online gateway is disabled or not configured; choose Cash on Delivery. |
+| `payment_initiation_failed` | 502 | Provider payment could not be started; the order was cancelled and stock restored. |
+| `validation_failed` | 422 | Request validation failed (admin settings/gateway updates, analytics payload, etc.). |
+| `rate_limited` | 429 | Too many requests; retry after `Retry-After`. |
 
 Any `error.code` value from the backend is preserved on the `ApiError` object (`error.code`,
 `error.status`, `error.details`); `error.message` is what the UI shows. Keep `message` friendly.
@@ -1281,7 +1564,7 @@ Any `error.code` value from the backend is preserved on the `ApiError` object (`
 
 ---
 
-## 8. Backend authority & business rules
+## 9. Backend authority & business rules
 
 The backend (not the browser) is the source of truth for:
 
@@ -1291,9 +1574,12 @@ The backend (not the browser) is the source of truth for:
    created. Report shortages via `CartQuoteIssue`s or `cart_not_ready`.
 3. **Delivery fee.** `inside_valley` → Rs 0; `outside_valley` → Rs 200 (demo rules). Total =
    subtotal + delivery fee. Do not accept a fee from the client.
-4. **Payment status.** Online methods in this demo (`esewa`, `khalti`) are simulated and recorded
-   `paid` with `paymentIsDemo: true`; `cod` is `unpaid` with `paymentIsDemo: true`. Real payments
-   must be verified server-side and must never collect PIN/OTP/card details through this frontend.
+4. **Payment status.** In REST mode, `esewa` and `khalti` are real hosted gateway flows verified
+   server-side: orders stay `pending`/`pending` with reserved stock until the provider callback is
+   verified as `paid`, and failed/cancelled/expired attempts restore stock. `cod` is confirmed with
+   `unpaid`, `paymentIsDemo: false`. Only the browser mock simulates online payments
+   (`paid` + `paymentIsDemo: true`). Never collect PIN/OTP/card details through this frontend, and
+   never trust a browser-reported payment result without server verification.
 5. **Order status and timeline.** The client only displays `status` and `events`; it cannot set
    them. Emit `events` in chronological order (oldest first) with a short customer-safe message.
 6. **Content facts.** Club facts, squad roles/positions, results, fixtures and news are supplied
@@ -1317,7 +1603,7 @@ Suggested extra hardening for a real backend:
 
 ---
 
-## 9. Local storage keys used by the frontend
+## 10. Local storage keys used by the frontend
 
 The demo keeps a small amount of state in the browser. A real backend should assume none of this
 is available server-side; it is only a convenience cache / guest-order record for mock mode.
@@ -1335,9 +1621,9 @@ Mock-mode tracking can only see orders placed in the same browser profile plus t
 
 ---
 
-## 10. Endpoint summary
+## 11. Endpoint summary
 
-| # | Method | Path | Request | Success `data` | Mock-only errors |
+| # | Method | Path | Request | Success `data` | Key errors |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `GET` | `/club` | — | `ClubInfo` | — |
 | 2 | `GET` | `/squad` | — | `Player[]` | — |
@@ -1348,9 +1634,16 @@ Mock-mode tracking can only see orders placed in the same browser profile plus t
 | 7 | `GET` | `/news/:slug` | path slug | `NewsArticle` | `not_found` (404) |
 | 8 | `GET` | `/products?category=` | `category?` | `Product[]` | — |
 | 9 | `GET` | `/products/:slug` | path slug | `Product` | `not_found` (404) |
-| 10 | `POST` | `/cart/quote` | `{ items, deliveryZone? }` | `CartQuote` | — (issues in body) |
-| 11 | `POST` | `/orders` | `PlaceOrderInput` | `PlaceOrderResult` | `empty_cart`, `cart_not_ready`, `invalid_name`, `invalid_phone`, `invalid_email`, `invalid_address` |
+| 10 | `POST` | `/cart/quote` | `{ items, deliveryZone? }` | `CartQuote` | `invalid_items`, `invalid_delivery_zone` |
+| 11 | `POST` | `/orders` | `PlaceOrderInput` | `PlaceOrderResult` | `empty_cart`, `cart_not_ready`, `invalid_name`, `invalid_phone`, `invalid_email`, `invalid_address`, `invalid_payment_method`, `payment_gateway_unavailable`, `payment_initiation_failed` |
 | 12 | `POST` | `/orders/track` | `{ orderNumber, phone?, token? }` | `Order` | `invalid_order_number`, `tracking_details_required`, `order_not_found` |
-| 13 | `POST` | `/contact` | `ContactInput` | `ContactResult` | `invalid_name`, `invalid_email`, `invalid_message` |
+| 13 | `GET` | `/payments/methods` | — | `PaymentMethods` | — |
+| 14 | `GET` | `/payments/esewa/success` | `data` query | JSON result or redirect to `/shop` | `rate_limited` |
+| 15 | `GET` | `/payments/esewa/failure` | `reference?` query | JSON result or redirect to `/shop` | `rate_limited` |
+| 16 | `GET` | `/payments/khalti/return` | `pidx` query | JSON result or redirect to `/shop` | `rate_limited` |
+| 17 | `GET` | `/admin/payment-gateways` | Bearer token | `{ gateways }` | `unauthorized`, `forbidden` |
+| 18 | `PUT` | `/admin/payment-gateways/:gateway` | `AdminPaymentGatewayUpdate` | `{ gateway }` | `validation_failed` |
+| 19 | `POST` | `/contact` | `ContactInput` | `ContactResult` | `invalid_name`, `invalid_email`, `invalid_message` |
+| 20 | `GET` | `/settings` | — | `SiteBranding` | — |
 
 All paths are relative to `NEXT_PUBLIC_API_BASE_URL`.

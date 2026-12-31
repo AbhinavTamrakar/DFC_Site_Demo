@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { cn } from "@/lib/format";
 
 interface WordmarkProps {
@@ -16,13 +16,9 @@ export function Wordmark({ className, compact = false }: WordmarkProps) {
       className={cn("group inline-flex shrink-0 items-center gap-2.5 sm:gap-3", className)}
     >
       <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-[3px] bg-yellow transition-transform duration-500 ease-out group-hover:-rotate-6 group-hover:scale-105 sm:h-12 sm:w-12">
-        <Image
-          src="/images/crest.png"
+        <BrandLogo
           alt=""
-          fill
-          sizes="48px"
-          className="object-cover"
-          priority
+          className="absolute inset-0 h-full w-full object-contain p-0.5"
         />
       </span>
       <span className="flex min-w-0 flex-col leading-none">

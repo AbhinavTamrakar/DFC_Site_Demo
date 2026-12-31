@@ -9,6 +9,7 @@ import {
   Truck,
 } from "lucide-react";
 import { ArticleCard } from "@/components/ArticleCard";
+import { BrandLogo } from "@/components/BrandLogo";
 import { BrushStripes } from "@/components/BrushStripes";
 import { EmptyState } from "@/components/EmptyState";
 import { PlayerSilhouette } from "@/components/PlayerSilhouette";
@@ -16,7 +17,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { ResultCard } from "@/components/ResultCard";
 import { TickerBand } from "@/components/TickerBand";
 import { formatNpr } from "@/lib/format";
-import { api } from "@/lib/services";
+import { api, USE_MOCK } from "@/lib/services";
 import type { Player, Product } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -353,7 +354,7 @@ export default async function HomePage() {
             <div>
               <p className="eyebrow text-royal">
                 <span aria-hidden="true" className="h-0.5 w-8 bg-royal" />
-                Club store · Demo
+                {USE_MOCK ? "Club store · Demo" : "Club store"}
               </p>
               <h2 className="display mt-3 text-[clamp(2.4rem,6.2vw,4.8rem)] text-navy">
                 Wear the <span className="serif-accent font-normal text-royal">badge.</span>
@@ -399,7 +400,8 @@ export default async function HomePage() {
                       Delivery
                     </p>
                     <p className="mt-0.5 text-sm leading-snug text-navy/65">
-                      Free inside Kathmandu Valley. Rs 200 elsewhere in Nepal (demo).
+                      Free inside Kathmandu Valley. Rs 200 elsewhere in Nepal
+                      {USE_MOCK ? " (demo)" : ""}.
                     </p>
                   </div>
                 </li>
@@ -412,7 +414,10 @@ export default async function HomePage() {
                       Payment
                     </p>
                     <p className="mt-0.5 text-sm leading-snug text-navy/65">
-                      eSewa, Khalti or Cash on Delivery. Online payments are demo only.
+                      eSewa, Khalti or Cash on Delivery.{" "}
+                      {USE_MOCK
+                        ? "Online payments are demo only."
+                        : "Online payments are verified on the provider's secure page."}
                     </p>
                   </div>
                 </li>
@@ -662,13 +667,9 @@ function HeroPoster({ imageUrl }: { imageUrl?: string | null }) {
               className="h-full w-full object-contain"
             />
           ) : (
-            <Image
-              src="/images/crest.png"
+            <BrandLogo
               alt="Dhangadhi FC crest"
-              fill
-              priority
-              sizes="(min-width: 1024px) 270px, 260px"
-              className="object-contain"
+              className="absolute inset-0 h-full w-full object-contain"
             />
           )}
         </div>
@@ -834,7 +835,7 @@ function StoreFeature({ product }: { product: Product }) {
             <div className="flex items-end justify-between gap-3 border-t border-white/15 pt-4">
               <div>
                 <p className="font-condensed text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-white/50">
-                  Demo price
+                  {USE_MOCK ? "Demo price" : "Price"}
                 </p>
                 <p className="display mt-0.5 text-3xl leading-none text-yellow">
                   {formatNpr(product.price)}

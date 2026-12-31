@@ -13,7 +13,7 @@ class UploadAdminController extends Controller
     {
         $request->validate([
             'file' => ['required', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:4096'],
-            'folder' => ['nullable', 'string', 'in:hero,players,news,sponsors,backers,general'],
+            'folder' => ['nullable', 'string', 'in:hero,players,news,sponsors,backers,products,general'],
         ]);
 
         $folder = $request->input('folder', 'general');

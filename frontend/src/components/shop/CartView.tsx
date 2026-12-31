@@ -21,7 +21,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { MAX_LINE_QUANTITY, useCart } from "@/lib/cart/cart-context";
 import { cn, formatNpr } from "@/lib/format";
-import { api } from "@/lib/services";
+import { api, USE_MOCK } from "@/lib/services";
 import { getErrorMessage } from "@/lib/services/errors";
 import type { CartItem, CartItemInput, CartQuote, CartQuoteLine } from "@/lib/types";
 
@@ -165,9 +165,19 @@ export function CartView() {
         />
         <div className="mx-auto mt-8 max-w-xl border-2 border-navy/10 bg-white p-5 text-center text-sm leading-relaxed text-navy/60">
           <p>
-            <strong className="font-semibold text-navy">Demo store.</strong> Prices, stock,
-            delivery fees and payment status are confirmed by the store service. Online payments
-            are demo only and we never ask for a PIN or OTP.
+            {USE_MOCK ? (
+              <>
+                <strong className="font-semibold text-navy">Demo store.</strong> Prices, stock,
+                delivery fees and payment status are confirmed by the store service. Online
+                payments are demo only and we never ask for a PIN or OTP.
+              </>
+            ) : (
+              <>
+                <strong className="font-semibold text-navy">Secure store.</strong> Prices, stock
+                and delivery fees are confirmed by the store service. Online payments are verified
+                before an order is confirmed, and we never ask for a PIN or OTP.
+              </>
+            )}
           </p>
         </div>
       </div>

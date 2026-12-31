@@ -11,11 +11,13 @@ import type {
   NewsCategory,
   NewsSummary,
   Order,
+  PaymentMethods,
   PlaceOrderInput,
   PlaceOrderResult,
   Player,
   Product,
   ProductCategory,
+  SiteBranding,
   TrackOrderInput,
   UpcomingSchedule,
 } from "@/lib/types";
@@ -25,6 +27,9 @@ import type {
  * `mockApi` and `restApi` both implement this interface.
  */
 export interface Services {
+  branding: {
+    get(): Promise<SiteBranding>;
+  };
   club: {
     getClub(): Promise<ClubInfo>;
   };
@@ -55,6 +60,10 @@ export interface Services {
   orders: {
     placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult>;
     trackOrder(input: TrackOrderInput): Promise<Order>;
+  };
+  payments: {
+    /** Which checkout methods the backend currently has configured. */
+    getMethods(): Promise<PaymentMethods>;
   };
   contact: {
     submitEnquiry(input: ContactInput): Promise<ContactResult>;

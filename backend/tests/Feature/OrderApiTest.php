@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Order;
+use App\Models\PaymentGateway;
 use App\Models\Product;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class OrderApiTest extends ApiTestCase
@@ -27,12 +29,34 @@ class OrderApiTest extends ApiTestCase
                 'landmark' => 'Near the clock tower',
             ],
             'deliveryZone' => 'outside_valley',
-            'paymentMethod' => 'esewa',
+            'paymentMethod' => 'cod',
             'items' => [
                 ['productId' => 'prod-home-jersey', 'size' => 'L', 'quantity' => 1],
                 ['productId' => 'prod-scarf', 'size' => 'One Size', 'quantity' => 2],
             ],
         ];
+    }
+
+    private function configureEsewa(): void
+    {
+        PaymentGateway::query()->create([
+            'gateway' => 'esewa',
+            'enabled' => true,
+            'mode' => 'sandbox',
+            'merchant_code' => 'EPAYTEST',
+            'secret_key' => 'esewa-test-secret',
+        ]);
+    }
+
+    private function configureKhalti(): void
+    {
+        PaymentGateway::query()->create([
+            'gateway' => 'khalti',
+            'enabled' => true,
+            'mode' => 'sandbox',
+            'merchant_code' => null,
+            'secret_key' => 'khalti-test-secret',
+        ]);
     }
 
     /**
@@ -58,13 +82,17 @@ class OrderApiTest extends ApiTestCase
 
     public function test_online_order_is_priced_by_backend_and_returns_tracking_token_once(): void
     {
-        $response = $this->postJson('/api/v1/orders', $this->validOrderPayload());
+        $this->configureEsewa();
+
+        $response = $this->postJson('/api/v1/orders', $this->payloadWith([
+            'paymentMethod' => 'esewa',
+        ]));
 
         $response->assertCreated()
-            ->assertJsonPath('data.order.status', 'confirmed')
+            ->assertJsonPath('data.order.status', 'pending')
             ->assertJsonPath('data.order.paymentMethod', 'esewa')
-            ->assertJsonPath('data.order.paymentStatus', 'paid')
-            ->assertJsonPath('data.order.paymentIsDemo', true)
+            ->assertJsonPath('data.order.paymentStatus', 'pending')
+            ->assertJsonPath('data.order.paymentIsDemo', false)
             ->assertJsonPath('data.order.itemCount', 3)
             ->assertJsonPath('data.order.subtotal', 2700)
             ->assertJsonPath('data.order.deliveryFee', 200)
@@ -84,18 +112,27 @@ class OrderApiTest extends ApiTestCase
             ->assertJsonPath('data.order.items.1.unitPrice', 600)
             ->assertJsonPath('data.order.items.1.lineTotal', 1200)
             ->assertJsonPath('data.order.events.0.status', 'placed')
-            ->assertJsonPath('data.order.events.0.message', 'Demo eSewa payment recorded. No real money was charged.')
-            ->assertJsonPath('data.order.events.1.status', 'confirmed')
-            ->assertJsonPath('data.order.events.1.message', 'Order confirmed by the demo store.')
+            ->assertJsonPath('data.order.events.0.message', 'Order placed. Awaiting eSewa payment confirmation.')
+            ->assertJsonCount(1, 'data.order.events')
+            ->assertJsonPath('data.payment.gateway', 'esewa')
+            ->assertJsonPath('data.payment.type', 'form_post')
+            ->assertJsonPath('data.payment.url', 'https://rc-epay.esewa.com.np/api/epay/main/v2/form')
+            ->assertJsonPath('data.payment.fields.total_amount', '2900')
+            ->assertJsonPath('data.payment.fields.product_code', 'EPAYTEST')
+            ->assertJsonPath('data.payment.fields.signed_field_names', 'total_amount,transaction_uuid,product_code')
             ->assertJsonMissingPath('data.order.paymentToken');
 
         $order = $response->json('data.order');
         $tracking = $response->json('data.tracking');
+        $payment = $response->json('data.payment');
         $this->assertMatchesRegularExpression('/^DFC-\d{4}-\d{4}$/', $order['orderNumber']);
         $this->assertSame($order['orderNumber'], $tracking['orderNumber']);
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $tracking['token']);
+        $this->assertMatchesRegularExpression('/^DFC-\d{4}-\d{4}-[a-f0-9]{8}$/', $payment['fields']['transaction_uuid']);
+        $this->assertStringNotContainsString('esewa-test-secret', $response->getContent());
+        $this->assertNotSame('', (string) ($payment['fields']['signature'] ?? ''));
 
-        foreach ([$order['placedAt'], $order['updatedAt'], $order['events'][0]['occurredAt'], $order['events'][1]['occurredAt']] as $timestamp) {
+        foreach ([$order['placedAt'], $order['updatedAt'], $order['events'][0]['occurredAt']] as $timestamp) {
             $this->assertMatchesRegularExpression(
                 '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/',
                 $timestamp,
@@ -110,28 +147,59 @@ class OrderApiTest extends ApiTestCase
         $this->assertStringNotContainsString($stored->tracking_token_hash, $response->getContent());
         $response->assertJsonMissingPath('data.order.tracking_token_hash');
 
-        // Stock is decremented atomically by the ordered quantities.
+        // Stock is reserved atomically by the ordered quantities.
         $this->assertSame(35, Product::query()->findOrFail('prod-home-jersey')->stock);
         $this->assertSame(58, Product::query()->findOrFail('prod-scarf')->stock);
         $this->assertDatabaseCount('orders', 1);
         $this->assertDatabaseCount('order_items', 2);
-        $this->assertDatabaseCount('order_events', 2);
+        $this->assertDatabaseCount('order_events', 1);
+        $this->assertDatabaseCount('payment_transactions', 1);
+        $this->assertDatabaseHas('payment_transactions', [
+            'gateway' => 'esewa',
+            'reference' => $payment['fields']['transaction_uuid'],
+            'amount' => 2900,
+            'status' => 'pending',
+        ]);
     }
 
-    public function test_khalti_is_a_demo_online_payment_and_cod_is_unpaid(): void
+    public function test_khalti_requires_provider_redirect_and_cod_is_unpaid(): void
     {
+        $this->configureKhalti();
+        Http::fake([
+            'https://dev.khalti.com/api/v2/epayment/initiate/' => Http::response([
+                'pidx' => 'pidx-test-123',
+                'payment_url' => 'https://test-pay.khalti.com/?pidx=pidx-test-123',
+            ], 200),
+        ]);
+
         $khalti = $this->postJson('/api/v1/orders', $this->payloadWith([
             'paymentMethod' => 'khalti',
             'deliveryZone' => 'inside_valley',
         ]));
 
         $khalti->assertCreated()
+            ->assertJsonPath('data.order.status', 'pending')
             ->assertJsonPath('data.order.paymentMethod', 'khalti')
-            ->assertJsonPath('data.order.paymentStatus', 'paid')
-            ->assertJsonPath('data.order.paymentIsDemo', true)
+            ->assertJsonPath('data.order.paymentStatus', 'pending')
+            ->assertJsonPath('data.order.paymentIsDemo', false)
             ->assertJsonPath('data.order.deliveryFee', 0)
             ->assertJsonPath('data.order.total', 2700)
-            ->assertJsonPath('data.order.events.0.message', 'Demo Khalti payment recorded. No real money was charged.');
+            ->assertJsonPath('data.order.events.0.message', 'Order placed. Awaiting Khalti payment confirmation.')
+            ->assertJsonPath('data.payment.gateway', 'khalti')
+            ->assertJsonPath('data.payment.type', 'redirect')
+            ->assertJsonPath('data.payment.url', 'https://test-pay.khalti.com/?pidx=pidx-test-123');
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://dev.khalti.com/api/v2/epayment/initiate/'
+            && $request->hasHeader('Authorization', 'key khalti-test-secret')
+            && $request['amount'] === 270000
+            && preg_match('/^DFC-\d{4}-\d{4}-[a-f0-9]{8}$/', (string) $request['purchase_order_id']) === 1
+            && $request['return_url'] === 'http://localhost:8000/api/v1/payments/khalti/return');
+        $this->assertDatabaseHas('payment_transactions', [
+            'gateway' => 'khalti',
+            'provider_reference' => 'pidx-test-123',
+            'amount' => 2700,
+            'status' => 'pending',
+        ]);
 
         $cod = $this->postJson('/api/v1/orders', $this->payloadWith([
             'paymentMethod' => 'cod',
@@ -141,14 +209,27 @@ class OrderApiTest extends ApiTestCase
             ->assertJsonPath('data.order.status', 'confirmed')
             ->assertJsonPath('data.order.paymentMethod', 'cod')
             ->assertJsonPath('data.order.paymentStatus', 'unpaid')
-            ->assertJsonPath('data.order.paymentIsDemo', true)
+            ->assertJsonPath('data.order.paymentIsDemo', false)
             ->assertJsonPath('data.order.deliveryFee', 200)
             ->assertJsonPath('data.order.total', 2900)
-            ->assertJsonPath('data.order.events.0.message', 'Order placed. Payment will be collected in cash on delivery.');
+            ->assertJsonPath('data.order.events.0.message', 'Order placed. Payment will be collected in cash on delivery.')
+            ->assertJsonPath('data.order.events.1.message', 'Order confirmed. Cash will be collected on delivery.');
 
         $this->assertDatabaseCount('orders', 2);
         $this->assertSame(34, Product::query()->findOrFail('prod-home-jersey')->stock);
         $this->assertSame(56, Product::query()->findOrFail('prod-scarf')->stock);
+    }
+
+    public function test_unconfigured_online_gateway_is_rejected_without_touching_stock(): void
+    {
+        $response = $this->postJson('/api/v1/orders', $this->payloadWith([
+            'paymentMethod' => 'khalti',
+        ]));
+
+        $this->assertErrorEnvelope($response, 422, 'payment_gateway_unavailable');
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('payment_transactions', 0);
+        $this->assertSame(36, Product::query()->findOrFail('prod-home-jersey')->stock);
     }
 
     public function test_order_ignores_client_supplied_prices_status_payment_and_totals(): void
@@ -176,7 +257,7 @@ class OrderApiTest extends ApiTestCase
             ->assertJsonPath('data.order.total', 2700)
             ->assertJsonPath('data.order.status', 'confirmed')
             ->assertJsonPath('data.order.paymentStatus', 'unpaid')
-            ->assertJsonPath('data.order.paymentIsDemo', true)
+            ->assertJsonPath('data.order.paymentIsDemo', false)
             ->assertJsonPath('data.order.items.0.unitPrice', 1500)
             ->assertJsonPath('data.order.items.0.lineTotal', 1500);
 
@@ -309,7 +390,7 @@ class OrderApiTest extends ApiTestCase
         $byToken->assertOk()
             ->assertJsonPath('data.orderNumber', $orderNumber)
             ->assertJsonPath('data.status', 'confirmed')
-            ->assertJsonPath('data.paymentStatus', 'paid')
+            ->assertJsonPath('data.paymentStatus', 'unpaid')
             ->assertJsonPath('data.total', 2900)
             ->assertJsonPath('data.events.0.status', 'placed')
             ->assertJsonPath('data.events.1.status', 'confirmed')

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ArrowRight, ArrowUpRight, Flag, Handshake, Star, Trophy } from "lucide-react";
 import { BrushStripes } from "@/components/BrushStripes";
 import { PageHero } from "@/components/PageHero";
@@ -156,12 +156,9 @@ export default async function ClubPage() {
                   <span>Since {club.foundedYear}</span>
                 </div>
                 <div className="relative mx-auto aspect-square w-[86%]">
-                  <Image
-                    src="/images/crest.png"
+                  <BrandLogo
                     alt="Dhangadhi FC crest — yellow shield with blue DFC monogram"
-                    fill
-                    sizes="(min-width: 1024px) 340px, 300px"
-                    className="object-contain"
+                    className="absolute inset-0 h-full w-full object-contain"
                   />
                 </div>
                 <div className="mt-1 bg-navy px-4 py-4 text-white sm:px-5">

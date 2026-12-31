@@ -43,7 +43,7 @@ const DEMO_ORDER_PHONE = "9800000000";
 const PIPELINE: Array<{ status: OrderStatus; label: string; hint: string }> = [
   { status: "placed", label: "Placed", hint: "Order received" },
   { status: "confirmed", label: "Confirmed", hint: "Accepted by the store" },
-  { status: "packed", label: "Packed", hint: "Prepared for dispatch" },
+  { status: "processing", label: "Processing", hint: "Being prepared" },
   { status: "shipped", label: "Shipped", hint: "On the way" },
   { status: "delivered", label: "Delivered", hint: "Handed over" },
 ];
@@ -54,7 +54,22 @@ const ZONE_LABELS = {
 } as const;
 
 function statusIndex(status: OrderStatus): number {
-  return PIPELINE.findIndex((step) => step.status === status);
+  switch (status) {
+    case "placed":
+    case "pending":
+      return 0;
+    case "confirmed":
+      return 1;
+    case "processing":
+    case "packed":
+      return 2;
+    case "shipped":
+      return 3;
+    case "delivered":
+      return 4;
+    default:
+      return -1;
+  }
 }
 
 interface TrackOrderViewProps {
@@ -216,7 +231,9 @@ export function TrackOrderView({ initialOrder = "", justPlaced = false }: TrackO
                   </p>
                   <p className="mt-1 text-sm leading-relaxed text-navy/80">
                     {order
-                      ? `Order ${order.orderNumber} was recorded by the demo store.`
+                      ? order.paymentIsDemo
+                        ? `Order ${order.orderNumber} was recorded by the demo store.`
+                        : `Order ${order.orderNumber} was received.`
                       : `Order ${initialOrder} was placed. Enter your phone number below if it does not load automatically.`}
                   </p>
                 </div>
@@ -334,7 +351,10 @@ export function TrackOrderView({ initialOrder = "", justPlaced = false }: TrackO
             <div className="mt-6 flex items-start gap-2.5 border-t-2 border-navy/10 pt-5 text-sm leading-relaxed text-navy/60">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-royal" aria-hidden="true" />
               <p>
-                This is a demo store, so tracking shows demo orders only. Need help? Read{" "}
+                {USE_MOCK
+                  ? "This is a demo store, so tracking shows demo orders only. "
+                  : "Use the order number and mobile number from your checkout confirmation. "}
+                Need help? Read{" "}
                 <Link href="/delivery-returns" className="font-semibold text-royal underline decoration-2 underline-offset-2 hover:text-navy">
                   Delivery &amp; Returns
                 </Link>{" "}
@@ -401,12 +421,14 @@ export function TrackOrderView({ initialOrder = "", justPlaced = false }: TrackO
                     </span>
                     The phone number is the same one you entered at checkout.
                   </li>
-                  <li className="flex gap-2">
-                    <span aria-hidden="true" className="text-royal">
-                      •
-                    </span>
-                    In this demo, orders are kept only in the browser where they were placed.
-                  </li>
+                  {USE_MOCK ? (
+                    <li className="flex gap-2">
+                      <span aria-hidden="true" className="text-royal">
+                        •
+                      </span>
+                      In this demo, orders are kept only in the browser where they were placed.
+                    </li>
+                  ) : null}
                 </ul>
               </div>
             </div>
@@ -457,7 +479,7 @@ export function TrackOrderView({ initialOrder = "", justPlaced = false }: TrackO
                 ))}
               </ol>
               <p className="mt-7 text-xs leading-relaxed text-navy/45">
-                Placed → Confirmed → Packed → Shipped → Delivered
+                Placed → Confirmed → Processing → Shipped → Delivered
               </p>
             </div>
           )}
@@ -481,10 +503,31 @@ function OrderResult({
   const cancelled = order.status === "cancelled";
   const currentIndex = statusIndex(order.status);
   const isOnline = order.paymentMethod !== "cod";
+  const methodLabel = PAYMENT_METHOD_LABELS[order.paymentMethod];
+  const paymentPending = order.paymentStatus === "pending" && !cancelled;
   const paidLabel =
     order.paymentStatus === "paid" && order.paymentIsDemo
       ? "Paid (demo)"
       : PAYMENT_STATUS_LABELS[order.paymentStatus];
+
+  let cancelledTitle = "This order was cancelled";
+  let cancelledMessage = USE_MOCK
+    ? "This demo order is marked as cancelled. If you have questions, check the timeline below or contact the club."
+    : "This order is marked as cancelled. If you have questions, check the timeline below or contact the club.";
+
+  if (order.paymentStatus === "failed") {
+    cancelledTitle = "Payment failed — order cancelled";
+    cancelledMessage = `The ${methodLabel} payment did not complete, so the order was cancelled. Any reserved stock has been released. You can try again from the shop.`;
+  } else if (order.paymentStatus === "cancelled") {
+    cancelledTitle = "Payment cancelled — order cancelled";
+    cancelledMessage = `The ${methodLabel} payment was cancelled, so the order was cancelled. Any reserved stock has been released. You can try again from the shop.`;
+  } else if (order.paymentStatus === "expired") {
+    cancelledTitle = "Payment expired — order cancelled";
+    cancelledMessage = `The ${methodLabel} payment window expired before payment was completed, so the order was cancelled and any reserved stock was released.`;
+  } else if (order.paymentStatus === "paid" && isOnline) {
+    cancelledTitle = "Order cancelled after payment";
+    cancelledMessage = `${methodLabel} reported a successful payment after this order was cancelled. The store team will contact you about a refund.`;
+  }
 
   return (
     <div className="space-y-5" aria-live="polite">
@@ -536,7 +579,7 @@ function OrderResult({
         </div>
       </div>
 
-      {/* Cancelled banner or pipeline */}
+      {/* Cancelled / pending-payment banner or pipeline */}
       {cancelled ? (
         <div role="status" className="flex items-start gap-3 border-2 border-royal bg-white p-4 sm:p-5">
           <span
@@ -547,11 +590,28 @@ function OrderResult({
           </span>
           <div>
             <p className="font-condensed text-base font-extrabold uppercase tracking-[0.12em] text-royal">
-              This order was cancelled
+              {cancelledTitle}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-navy/70">{cancelledMessage}</p>
+          </div>
+        </div>
+      ) : paymentPending ? (
+        <div role="status" className="flex items-start gap-3 border-2 border-navy/25 bg-white p-4 sm:p-5">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center bg-yellow text-navy"
+            aria-hidden="true"
+          >
+            <Clock className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-condensed text-base font-extrabold uppercase tracking-[0.12em] text-navy">
+              Awaiting {methodLabel} payment
             </p>
             <p className="mt-1 text-sm leading-relaxed text-navy/70">
-              This demo order is marked as cancelled. If you have questions, check the timeline
-              below or contact the club.
+              We are waiting for {methodLabel} to confirm this payment. Your items stay reserved for
+              a short time while the payment is pending. If it is not completed, the order is
+              cancelled automatically and the reserved stock is released. Check this page again in
+              a moment for the latest status.
             </p>
           </div>
         </div>
@@ -609,8 +669,9 @@ function OrderResult({
           </ol>
 
           <p className="mt-5 border-t border-navy/10 pt-4 text-xs leading-relaxed text-navy/50">
-            Demo tracking stages: orders are shown as placed and confirmed by the demo service.
-            No real shipment is created.
+            {USE_MOCK
+              ? "Demo tracking stages: orders are shown as placed and confirmed by the demo service. No real shipment is created."
+              : "Stages update as the store team processes your order. Online orders are confirmed only after payment is verified."}
           </p>
         </div>
       )}
@@ -683,8 +744,8 @@ function OrderResult({
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-navy/60">Method</dt>
                 <dd className="font-condensed font-bold uppercase tracking-wide text-navy">
-                  {PAYMENT_METHOD_LABELS[order.paymentMethod]}
-                  {isOnline ? " · Demo" : ""}
+                  {methodLabel}
+                  {isOnline && order.paymentIsDemo ? " · Demo" : ""}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
@@ -697,7 +758,9 @@ function OrderResult({
                         ? "bg-yellow text-navy"
                         : order.paymentStatus === "unpaid"
                           ? "bg-navy text-white"
-                          : "bg-royal text-white",
+                          : order.paymentStatus === "pending"
+                            ? "bg-navy/10 text-navy"
+                            : "bg-royal text-white",
                     )}
                   >
                     {paidLabel}
@@ -707,13 +770,31 @@ function OrderResult({
             </dl>
             <p className="mt-3.5 flex items-start gap-2 border-t border-navy/10 pt-3.5 text-xs leading-relaxed text-navy/60">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-royal" aria-hidden="true" />
-              {order.paymentIsDemo
-                ? isOnline
-                  ? `${PAYMENT_METHOD_LABELS[order.paymentMethod]} is a demo payment option. No real money was charged and no PIN or OTP was requested.`
-                  : "Cash on Delivery: payment would be collected on delivery. This demo order is unpaid and nothing will be shipped or collected."
-                : isOnline
-                  ? "Payment status is confirmed by the store service."
-                  : "Payment is collected in cash on delivery."}
+              {order.paymentIsDemo ? (
+                isOnline ? (
+                  `${methodLabel} is a demo payment option. No real money was charged and no PIN or OTP was requested.`
+                ) : (
+                  "Cash on Delivery: payment would be collected on delivery. This demo order is unpaid and nothing will be shipped or collected."
+                )
+              ) : isOnline ? (
+                order.paymentStatus === "pending" ? (
+                  `We are waiting for ${methodLabel} to confirm this payment. This page shows the latest status from the store service.`
+                ) : order.paymentStatus === "paid" ? (
+                  `Payment was verified by ${methodLabel}.`
+                ) : order.paymentStatus === "failed" ? (
+                  `The ${methodLabel} payment did not complete, so the order was cancelled and any reserved stock was released.`
+                ) : order.paymentStatus === "cancelled" ? (
+                  `The ${methodLabel} payment was cancelled, so the order was cancelled and any reserved stock was released.`
+                ) : order.paymentStatus === "expired" ? (
+                  `The payment window expired before ${methodLabel} confirmed payment, so the order was cancelled and reserved stock was released.`
+                ) : order.paymentStatus === "refunded" ? (
+                  "This payment was marked as refunded by the store team."
+                ) : (
+                  "Payment status is confirmed by the store service."
+                )
+              ) : (
+                "Payment is collected in cash when the order arrives."
+              )}
             </p>
           </div>
 

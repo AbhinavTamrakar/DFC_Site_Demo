@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, Clock, ExternalLink, Info, MapPin, Play, X } from "lucide-react";
@@ -291,12 +291,9 @@ export function MatchdayPopup() {
           {/* Teams + score */}
           <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-4">
             <div className="flex min-w-0 flex-col items-center text-center">
-              <Image
-                src="/images/crest.png"
+              <BrandLogo
                 alt="Dhangadhi FC crest"
-                width={112}
-                height={112}
-                className="h-16 w-16 rounded-[5px] object-cover ring-1 ring-yellow/60 sm:h-20 sm:w-20"
+                className="h-16 w-16 rounded-[5px] object-contain ring-1 ring-yellow/60 sm:h-20 sm:w-20"
               />
               <p className="display mt-2.5 text-[1.15rem] leading-[0.95] text-white sm:text-[1.4rem]">
                 Dhangadhi FC

@@ -15,11 +15,13 @@ import {
   Wallet,
 } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { USE_MOCK } from "@/lib/services";
 
 export const metadata: Metadata = {
   title: "Delivery & Returns",
-  description:
-    "Dhangadhi FC demo store delivery zones, fees, payment options and the sample returns policy. Free delivery inside Kathmandu Valley, Rs 200 for the rest of Nepal (demo).",
+  description: USE_MOCK
+    ? "Dhangadhi FC demo store delivery zones, fees, payment options and the sample returns policy. Free delivery inside Kathmandu Valley, Rs 200 for the rest of Nepal (demo)."
+    : "Dhangadhi FC store delivery zones, fees, payment options and returns policy. Free delivery inside Kathmandu Valley, Rs 200 for the rest of Nepal.",
 };
 
 const DELIVERY_ZONES = [
@@ -56,7 +58,11 @@ export default function DeliveryReturnsPage() {
             Delivery &amp; <span className="text-yellow">returns.</span>
           </>
         }
-        description="How the demo store handles delivery zones, payment options and returns — and what a connected backend will decide when the store goes live."
+        description={
+          USE_MOCK
+            ? "How the demo store handles delivery zones, payment options and returns — and what a connected backend will decide when the store goes live."
+            : "How the Dhangadhi FC store handles delivery zones, payment options, order tracking and returns."
+        }
         watermark="HELP"
       />
 
@@ -68,12 +74,12 @@ export default function DeliveryReturnsPage() {
               <div data-reveal className="border-2 border-navy bg-yellow p-5 text-navy">
                 <p className="flex items-center gap-2 font-condensed text-sm font-extrabold uppercase tracking-[0.13em]">
                   <Info className="h-4 w-4" aria-hidden="true" />
-                  Demo store policy
+                  {USE_MOCK ? "Demo store policy" : "Store policy"}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-navy/80">
-                  Dhangadhi FC&apos;s storefront is currently a frontend demo. Nothing is charged,
-                  packed or shipped. The delivery fee and payment status shown at checkout are
-                  decided by the store service, not by this page.
+                  {USE_MOCK
+                    ? "Dhangadhi FC's storefront is currently a frontend demo. Nothing is charged, packed or shipped. The delivery fee and payment status shown at checkout are decided by the store service, not by this page."
+                    : "The delivery fee and payment status shown at checkout are decided by the store service, not by this page. Online payments are verified with the selected wallet provider before an order is confirmed."}
                 </p>
                 <Link href="/shop" className="btn btn-navy mt-4 min-h-10 px-4 text-sm">
                   Visit the store
@@ -144,7 +150,7 @@ export default function DeliveryReturnsPage() {
                       <p className="pl-12 font-condensed text-xl font-extrabold text-royal sm:col-span-3 sm:pl-0 sm:text-right">
                         {row.fee}
                         <span className="block font-condensed text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-navy/45">
-                          {row.feeNote}
+                          {USE_MOCK ? row.feeNote : "Flat fee per order"}
                         </span>
                       </p>
                     </li>
@@ -156,10 +162,10 @@ export default function DeliveryReturnsPage() {
                 <Clock className="mt-0.5 h-5 w-5 shrink-0 text-royal" aria-hidden="true" />
                 <p>
                   <strong className="font-semibold text-navy">Dispatch and delivery times.</strong>{" "}
-                  No delivery timeline is promised in this demo, and no real dispatch takes place.
-                  When a real backend is connected, the club will confirm dispatch and delivery
-                  times here. Orders are placed, confirmed, packed, shipped and delivered as shown
-                  on the{" "}
+                  {USE_MOCK
+                    ? "No delivery timeline is promised in this demo, and no real dispatch takes place. When a real backend is connected, the club will confirm dispatch and delivery times here."
+                    : "Delivery timelines depend on your district and are confirmed by the club after your order is placed."}{" "}
+                  Orders are placed, confirmed, packed, shipped and delivered as shown on the{" "}
                   <Link href="/track-order" className="font-semibold text-royal underline decoration-2 underline-offset-2 hover:text-navy">
                     tracking page
                   </Link>
@@ -180,8 +186,9 @@ export default function DeliveryReturnsPage() {
                 Pay your <span className="serif-accent font-normal text-royal">way.</span>
               </h2>
               <p className="mt-4 text-[1.02rem] leading-relaxed text-navy/75">
-                Checkout offers three payment options. Online payments are shown as demo options:
-                the demo simulates the result and never moves real money.
+                {USE_MOCK
+                  ? "Checkout offers three payment options. Online payments are shown as demo options: the demo simulates the result and never moves real money."
+                  : "Checkout offers three payment options. eSewa and Khalti open their own secure payment page when enabled by the club; the store verifies the payment before confirming your order."}
               </p>
 
               <ul className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -191,11 +198,12 @@ export default function DeliveryReturnsPage() {
                   </span>
                   <h3 className="display mt-4 text-2xl leading-none text-white">eSewa</h3>
                   <span className="mt-2 inline-flex bg-yellow px-2 py-0.5 font-condensed text-[0.66rem] font-extrabold uppercase tracking-[0.14em] text-navy">
-                    Demo online
+                    {USE_MOCK ? "Demo online" : "Online wallet"}
                   </span>
                   <p className="mt-2.5 text-sm leading-relaxed text-white/65">
-                    Simulated wallet payment. No real money is charged and no PIN or OTP is ever
-                    requested.
+                    {USE_MOCK
+                      ? "Simulated wallet payment. No real money is charged and no PIN or OTP is ever requested."
+                      : "Pay on eSewa's secure page. Your wallet PIN or OTP is entered only on eSewa, never on this site."}
                   </p>
                 </li>
                 <li className="border-2 border-navy bg-navy p-5 text-white">
@@ -204,11 +212,12 @@ export default function DeliveryReturnsPage() {
                   </span>
                   <h3 className="display mt-4 text-2xl leading-none text-white">Khalti</h3>
                   <span className="mt-2 inline-flex bg-yellow px-2 py-0.5 font-condensed text-[0.66rem] font-extrabold uppercase tracking-[0.14em] text-navy">
-                    Demo online
+                    {USE_MOCK ? "Demo online" : "Online wallet"}
                   </span>
                   <p className="mt-2.5 text-sm leading-relaxed text-white/65">
-                    Simulated wallet payment. No real money is charged and no PIN or OTP is ever
-                    requested.
+                    {USE_MOCK
+                      ? "Simulated wallet payment. No real money is charged and no PIN or OTP is ever requested."
+                      : "Pay on Khalti's secure page. Your wallet PIN or OTP is entered only on Khalti, never on this site."}
                   </p>
                 </li>
                 <li className="border-2 border-navy/15 bg-white p-5">
@@ -220,8 +229,9 @@ export default function DeliveryReturnsPage() {
                     Pay in cash
                   </span>
                   <p className="mt-2.5 text-sm leading-relaxed text-navy/65">
-                    Pay the rider in cash when a real order arrives. In this demo nothing is
-                    delivered and no cash is collected.
+                    {USE_MOCK
+                      ? "Pay the rider in cash when a real order arrives. In this demo nothing is delivered and no cash is collected."
+                      : "Pay the rider in cash when your order is delivered. Cash on Delivery orders are confirmed immediately and stay unpaid until delivery."}
                   </p>
                 </li>
               </ul>
@@ -247,10 +257,9 @@ export default function DeliveryReturnsPage() {
               </div>
 
               <p className="mt-4 text-sm leading-relaxed text-navy/60">
-                Payment status is decided by the store service (or the club&apos;s backend once
-                connected). Demo online orders are recorded as paid (demo) without any real
-                transaction; Cash on Delivery orders stay unpaid until cash is collected on
-                delivery.
+                {USE_MOCK
+                  ? "Payment status is decided by the store service. Demo online orders are recorded as paid (demo) without any real transaction; Cash on Delivery orders stay unpaid until cash is collected on delivery."
+                  : "Payment status is verified by the store service. Online orders stay pending until eSewa or Khalti confirms the payment; Cash on Delivery orders stay unpaid until cash is collected on delivery."}
               </p>
             </section>
 

@@ -68,33 +68,209 @@ export interface DashboardData {
   shop: DashboardShop;
 }
 
+export interface AdminPaymentTransaction {
+  id: number;
+  gateway: string;
+  reference: string;
+  provider_reference: string | null;
+  amount: number;
+  status: string;
+  verified_at: string | null;
+}
+
+export interface AdminOrder {
+  id: number;
+  order_number: string;
+  status: string;
+  payment_method: string;
+  payment_status: string;
+  payment_is_demo: boolean;
+  customer_name: string;
+  customer_email: string | null;
+  customer_phone: string;
+  subtotal: number;
+  delivery_fee: number;
+  total_npr: number;
+  delivery_zone: string;
+  items_count: number;
+  payment_reference: string | null;
+  provider_reference: string | null;
+  payments: AdminPaymentTransaction[];
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export type AdminProductCategory = "jerseys" | "fanwear" | "accessories";
+export type AdminProductSize = "S" | "M" | "L" | "XL" | "XXL" | "One Size";
+
+export interface AdminProduct {
+  id: string;
+  slug: string;
+  name: string;
+  category: AdminProductCategory;
+  price: number;
+  currency: string;
+  image_url: string;
+  image_alt: string;
+  description: string;
+  badge: string | null;
+  details: string[];
+  sizes: AdminProductSize[];
+  stock: number;
+  featured: boolean;
+  sort_order: number;
+}
+
+export interface AdminProductInput {
+  name: string;
+  slug?: string | null;
+  category: AdminProductCategory;
+  price: number;
+  stock: number;
+  badge?: string | null;
+  description?: string | null;
+  image_url?: string | null;
+  image_alt?: string | null;
+  details?: string[];
+  sizes?: AdminProductSize[];
+  featured?: boolean;
+  sort_order?: number;
+}
+
+export interface AdminProductImportRow extends AdminProductInput {
+  /** Original CSV row number for error reporting. */
+  row?: number;
+  id?: string | null;
+  currency?: string;
+}
+
+export interface AdminProductImportResult {
+  created: number;
+  updated: number;
+  total: number;
+}
+
+export interface AdminProductImportError {
+  row: number;
+  message: string;
+}
+
+export type AdminPaymentGatewayName = "esewa" | "khalti";
+
+export interface AdminPaymentGateway {
+  gateway: AdminPaymentGatewayName;
+  label: string;
+  enabled: boolean;
+  mode: "sandbox" | "live";
+  merchant_code: string | null;
+  secret_key_configured: boolean;
+  updated_at: string | null;
+  callback_url: string;
+}
+
+export interface AdminPaymentGateways {
+  gateways: Record<AdminPaymentGatewayName, AdminPaymentGateway>;
+}
+
+export interface AdminPaymentGatewayUpdate {
+  enabled?: boolean;
+  mode?: "sandbox" | "live";
+  merchant_code?: string | null;
+  secret_key?: string;
+  clear_secret?: boolean;
+}
+
+export interface AdminSocialLinks {
+  facebook: string;
+  instagram: string;
+  twitter: string;
+  youtube: string;
+  tiktok: string;
+}
+
+export interface AdminSiteSettings {
+  id: number | null;
+  logo_url: string | null;
+  favicon_url: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  contact_address: string | null;
+  social_links: AdminSocialLinks;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AdminSiteSettingsUpdate {
+  logo_url?: string | null;
+  favicon_url?: string | null;
+  contact_email?: string | null;
+  contact_phone?: string | null;
+  contact_address?: string | null;
+  social_links?: AdminSocialLinks;
+}
+
+export interface AdminSettingUploadResult {
+  url: string;
+  field: "logo_url" | "favicon_url";
+  settings: AdminSiteSettings;
+}
+
 export const adminApi = {
   // Dashboard
   getDashboard: (token: string) => apiRequest<DashboardData>("/admin/dashboard", { token }),
 
   // Orders
   getOrders: (token: string, status?: string) =>
-    apiRequest<Array<Record<string, unknown>>>(
+    apiRequest<AdminOrder[]>(
       `/admin/orders${status ? `?status=${encodeURIComponent(status)}` : ""}`,
       { token },
     ),
-  getOrder: (token: string, id: number) =>
-    apiRequest<Record<string, unknown>>(`/admin/orders/${id}`, { token }),
+  getOrder: (token: string, id: number) => apiRequest<AdminOrder>(`/admin/orders/${id}`, { token }),
   updateOrderStatus: (token: string, id: number, status: string, note?: string) =>
-    apiRequest<Record<string, unknown>>(`/admin/orders/${id}/status`, {
+    apiRequest<AdminOrder>(`/admin/orders/${id}/status`, {
       method: "PATCH",
       token,
       body: { status, note },
     }),
 
+  // Payment gateways (eSewa / Khalti)
+  getPaymentGateways: (token: string) =>
+    apiRequest<AdminPaymentGateways>("/admin/payment-gateways", { token }),
+  updatePaymentGateway: (
+    token: string,
+    gateway: AdminPaymentGatewayName,
+    data: AdminPaymentGatewayUpdate,
+  ) =>
+    apiRequest<{ gateway: AdminPaymentGateway }>(`/admin/payment-gateways/${gateway}`, {
+      method: "PUT",
+      token,
+      body: data,
+    }),
+
   // Products
-  getProducts: (token: string) => apiRequest<Array<Record<string, unknown>>>("/admin/products", { token }),
-  createProduct: (token: string, data: Record<string, unknown>) =>
-    apiRequest<Record<string, unknown>>("/admin/products", { method: "POST", token, body: data }),
-  updateProduct: (token: string, id: number, data: Record<string, unknown>) =>
-    apiRequest<Record<string, unknown>>(`/admin/products/${id}`, { method: "PUT", token, body: data }),
-  deleteProduct: (token: string, id: number) =>
-    apiRequest(`/admin/products/${id}`, { method: "DELETE", token }),
+  getProducts: (token: string) => apiRequest<AdminProduct[]>("/admin/products", { token }),
+  createProduct: (token: string, data: AdminProductInput) =>
+    apiRequest<AdminProduct>("/admin/products", { method: "POST", token, body: data }),
+  importProducts: (token: string, rows: AdminProductImportRow[]) =>
+    apiRequest<AdminProductImportResult>("/admin/products/import", {
+      method: "POST",
+      token,
+      body: { products: rows },
+    }),
+  updateProduct: (token: string, id: string, data: Partial<AdminProductInput>) =>
+    apiRequest<AdminProduct>(`/admin/products/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      token,
+      body: data,
+    }),
+  reorderProducts: (token: string, ids: string[]) =>
+    apiRequest<AdminProduct[]>("/admin/products/reorder", {
+      method: "PUT",
+      token,
+      body: { ids },
+    }),
+  deleteProduct: (token: string, id: string) =>
+    apiRequest(`/admin/products/${encodeURIComponent(id)}`, { method: "DELETE", token }),
 
   // News
   getNews: (token: string) => apiRequest<Array<Record<string, unknown>>>("/admin/news", { token }),
@@ -196,9 +372,9 @@ export const adminApi = {
     apiRequest(`/admin/contact-messages/${id}`, { method: "DELETE", token }),
 
   // Settings
-  getSettings: (token: string) => apiRequest<Record<string, unknown>>("/admin/settings", { token }),
-  updateSettings: (token: string, data: Record<string, unknown>) =>
-    apiRequest<Record<string, unknown>>("/admin/settings", { method: "PUT", token, body: data }),
+  getSettings: (token: string) => apiRequest<AdminSiteSettings>("/admin/settings", { token }),
+  updateSettings: (token: string, data: AdminSiteSettingsUpdate) =>
+    apiRequest<AdminSiteSettings>("/admin/settings", { method: "PUT", token, body: data }),
   uploadSettingFile: async (token: string, file: File, type: "logo" | "favicon") => {
     const formData = new FormData();
     formData.append("file", file);
@@ -215,6 +391,6 @@ export const adminApi = {
     if (!res.ok) {
       throw new Error(json?.error?.message ?? "Upload failed");
     }
-    return json.data as { url: string; field: string; settings: Record<string, unknown> };
+    return json.data as AdminSettingUploadResult;
   },
 };

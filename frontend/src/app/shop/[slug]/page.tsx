@@ -16,7 +16,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { AddToCartForm } from "@/components/shop/AddToCartForm";
 import { SHOP_CATEGORY_LABELS } from "@/lib/catalog";
 import { formatNpr } from "@/lib/format";
-import { api } from "@/lib/services";
+import { api, USE_MOCK } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const product = await api.shop.getProduct(slug);
     if (!product) return { title: "Product not found" };
     return {
-      title: `${product.name} — Demo Store`,
+      title: `${product.name} — ${USE_MOCK ? "Demo Store" : "Dhangadhi FC Store"}`,
       description: product.description,
       openGraph: {
         title: `${product.name} | Dhangadhi FC Store`,
@@ -181,7 +181,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 </span>
               </div>
               <p className="mt-2 font-condensed text-xs font-semibold uppercase tracking-[0.14em] text-navy/45">
-                Demo price · Final price, stock and delivery are confirmed by the service
+                {USE_MOCK ? "Demo price" : "Price"} · Final price, stock and delivery are confirmed
+                by the service
               </p>
 
               <p className="mt-5 max-w-xl text-base leading-relaxed text-navy/75 sm:text-[1.06rem]">
@@ -213,7 +214,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
                   <ul className="mt-3 space-y-2.5 text-sm leading-snug text-navy/70">
                     <li className="flex items-start gap-2">
                       <Truck className="mt-0.5 h-4 w-4 shrink-0 text-royal" aria-hidden="true" />
-                      Free inside Kathmandu Valley; Rs 200 for the rest of Nepal (demo).
+                      Free inside Kathmandu Valley; Rs 200 for the rest of Nepal
+                      {USE_MOCK ? " (demo)" : ""}.
                     </li>
                     <li className="flex items-start gap-2">
                       <Undo2 className="mt-0.5 h-4 w-4 shrink-0 text-royal" aria-hidden="true" />
@@ -229,9 +231,20 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <div className="mt-7 flex items-start gap-3 border-2 border-navy bg-yellow p-4 text-navy">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <p className="text-sm leading-relaxed">
-                  <strong className="font-semibold">This is a demo store.</strong> Orders are not
-                  shipped and online payments are simulated. eSewa and Khalti are never actually
-                  charged, and this site will never ask for your wallet PIN or OTP.
+                  {USE_MOCK ? (
+                    <>
+                      <strong className="font-semibold">This is a demo store.</strong> Orders are
+                      not shipped and online payments are simulated. eSewa and Khalti are never
+                      actually charged, and this site will never ask for your wallet PIN or OTP.
+                    </>
+                  ) : (
+                    <>
+                      <strong className="font-semibold">Secure checkout.</strong> Online payments
+                      are completed on eSewa or Khalti&apos;s own secure page and verified by the
+                      store before your order is confirmed. This site will never ask for your
+                      wallet PIN or OTP.
+                    </>
+                  )}
                 </p>
               </div>
             </div>

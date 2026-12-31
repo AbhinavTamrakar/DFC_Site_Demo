@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\Payments\PaymentGatewayManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -19,7 +20,10 @@ class OrderService
 {
     public const PAYMENT_METHODS = ['esewa', 'khalti', 'cod'];
 
-    public function __construct(private readonly CartQuoteService $quotes) {}
+    public function __construct(
+        private readonly CartQuoteService $quotes,
+        private readonly PaymentGatewayManager $payments,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $input
@@ -44,10 +48,19 @@ class OrderService
             throw new ApiException(422, 'invalid_payment_method', 'Choose a valid payment method.');
         }
 
+        $isCash = $paymentMethod === 'cod';
+        if (! $isCash && ! $this->payments->isAvailable($paymentMethod)) {
+            throw new ApiException(
+                422,
+                'payment_gateway_unavailable',
+                $this->payments->label($paymentMethod).' is not configured for online payments yet. Please choose Cash on Delivery.',
+            );
+        }
+
         $customer = $this->validateCustomer($input['customer'] ?? null);
         $address = $this->validateAddress($input['address'] ?? null);
 
-        return DB::transaction(function () use ($items, $deliveryZone, $paymentMethod, $customer, $address): array {
+        return DB::transaction(function () use ($items, $deliveryZone, $paymentMethod, $customer, $address, $isCash): array {
             // Re-price against locked product rows so concurrent checkouts cannot
             // oversell. The quote is authoritative for prices, stock and fees.
             $quote = $this->quotes->quote($items, $deliveryZone, lockProducts: true);
@@ -76,20 +89,15 @@ class OrderService
             $now = CarbonImmutable::now('UTC');
             $orderNumber = $this->generateOrderNumber($now);
             $token = bin2hex(random_bytes(32));
-            $isCash = $paymentMethod === 'cod';
-            $paymentLabel = match ($paymentMethod) {
-                'esewa' => 'eSewa',
-                'khalti' => 'Khalti',
-                default => 'Cash on Delivery',
-            };
+            $paymentLabel = $this->payments->label($paymentMethod);
             $ttlDays = max(1, (int) config('commerce.tracking_token_ttl_days', 30));
 
             $order = Order::query()->create([
                 'order_number' => $orderNumber,
-                'status' => 'confirmed',
+                'status' => $isCash ? 'confirmed' : 'pending',
                 'payment_method' => $paymentMethod,
-                'payment_status' => $isCash ? 'unpaid' : 'paid',
-                'payment_is_demo' => true,
+                'payment_status' => $isCash ? 'unpaid' : 'pending',
+                'payment_is_demo' => false,
                 'subtotal' => (int) $quote['subtotal'],
                 'delivery_fee' => (int) $quote['deliveryFee'],
                 'total' => (int) $quote['total'],
@@ -118,26 +126,74 @@ class OrderService
                 'line_total' => (int) $line['lineTotal'],
             ], $quote['lines']));
 
-            $order->events()->createMany([
+            $events = [
                 [
                     'status' => 'placed',
                     'message' => $isCash
                         ? 'Order placed. Payment will be collected in cash on delivery.'
-                        : "Demo {$paymentLabel} payment recorded. No real money was charged.",
+                        : "Order placed. Awaiting {$paymentLabel} payment confirmation.",
                     'occurred_at' => $now,
                 ],
-                [
+            ];
+
+            if ($isCash) {
+                $events[] = [
                     'status' => 'confirmed',
-                    'message' => 'Order confirmed by the demo store.',
+                    'message' => 'Order confirmed. Cash will be collected on delivery.',
                     'occurred_at' => $now,
-                ],
-            ]);
+                ];
+            }
+
+            $order->events()->createMany($events);
 
             return [
                 'order' => $order->load(['items', 'events']),
                 'tracking_token' => $token,
             ];
         }, 3);
+    }
+
+    /**
+     * Cancel an unpaid pending order and restore its reserved stock once.
+     */
+    public function cancelPendingPayment(int $orderId, string $paymentStatus, string $message): Order
+    {
+        return DB::transaction(function () use ($orderId, $paymentStatus, $message): Order {
+            $order = Order::query()->whereKey($orderId)->lockForUpdate()->first();
+            if (! $order instanceof Order) {
+                throw new RuntimeException('Order not found while cancelling a pending payment.');
+            }
+
+            return $this->cancelPendingOrderLocked($order, $paymentStatus, $message);
+        });
+    }
+
+    /**
+     * Caller must hold a row lock on the order inside a transaction.
+     */
+    public function cancelPendingOrderLocked(Order $order, string $paymentStatus, string $message): Order
+    {
+        if ($order->status !== 'pending' || $order->payment_status !== 'pending') {
+            return $order->load(['items', 'events']);
+        }
+
+        $order->loadMissing('items');
+        foreach ($order->items as $item) {
+            Product::query()->whereKey($item->product_id)->increment('stock', (int) $item->quantity);
+        }
+
+        $order->update([
+            'status' => 'cancelled',
+            'payment_status' => $paymentStatus,
+        ]);
+
+        $order->events()->create([
+            'status' => 'cancelled',
+            'message' => $message,
+            'occurred_at' => CarbonImmutable::now('UTC'),
+        ]);
+
+        return $order->load(['items', 'events']);
     }
 
     /**

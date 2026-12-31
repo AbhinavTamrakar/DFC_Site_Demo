@@ -57,4 +57,9 @@ class Order extends Model
     {
         return $this->hasMany(OrderEvent::class)->orderBy('occurred_at')->orderBy('id');
     }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(PaymentTransaction::class)->orderBy('id');
+    }
 }

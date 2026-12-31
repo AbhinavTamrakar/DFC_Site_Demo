@@ -13,6 +13,7 @@ import type {
   NewsCategory,
   NewsSummary,
   Order,
+  PaymentMethods,
   PlaceOrderInput,
   PlaceOrderResult,
   Player,
@@ -188,6 +189,12 @@ const paymentLabels = {
 } as const;
 
 export const mockApi: Services = {
+  branding: {
+    async get() {
+      return { logoUrl: null, faviconUrl: null, updatedAt: null };
+    },
+  },
+
   club: {
     async getClub() {
       return clone(clubInfo);
@@ -400,6 +407,17 @@ export const mockApi: Services = {
       }
 
       return clone(order);
+    },
+  },
+
+  payments: {
+    async getMethods(): Promise<PaymentMethods> {
+      // Every method is an in-browser demo in mock mode; no real gateway is called.
+      return {
+        esewa: { enabled: true, mode: null },
+        khalti: { enabled: true, mode: null },
+        cod: { enabled: true, mode: null },
+      };
     },
   },
 

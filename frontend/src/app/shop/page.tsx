@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -5,20 +6,26 @@ import { CreditCard, Info, PackageSearch, ShieldCheck, Truck } from "lucide-reac
 import { BrushStripes } from "@/components/BrushStripes";
 import { EmptyState } from "@/components/EmptyState";
 import { ProductCard } from "@/components/ProductCard";
+import { PaymentReturnNotice } from "@/components/shop/PaymentReturnNotice";
 import { SHOP_CATEGORIES, isProductCategory } from "@/lib/catalog";
 import { cn } from "@/lib/format";
-import { api } from "@/lib/services";
+import { api, USE_MOCK } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Shop",
   description:
-    "The Dhangadhi FC demo club store: home jersey, training tee, scarf, cap and mug. Jerseys and merch only — no tickets. Online payments are demo only.",
+    "The Dhangadhi FC club store: home jersey, training tee, scarf, cap and mug. Jerseys and merch only — no tickets.",
 };
 
 interface ShopPageProps {
-  searchParams: Promise<{ category?: string | string[] }>;
+  searchParams: Promise<{
+    category?: string | string[];
+    payment?: string | string[];
+    order?: string | string[];
+    gateway?: string | string[];
+  }>;
 }
 
 export default async function ShopPage({ searchParams }: ShopPageProps) {
@@ -26,10 +33,17 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const rawCategory = Array.isArray(params.category) ? params.category[0] : params.category;
   const activeCategory = rawCategory && isProductCategory(rawCategory) ? rawCategory : null;
 
-  const [products, allProducts] = await Promise.all([
+  const [products, allProducts, paymentMethods] = await Promise.all([
     api.shop.listProducts(activeCategory ?? undefined),
     api.shop.listProducts(),
+    api.payments.getMethods(),
   ]);
+
+  const onlineLabels = [
+    paymentMethods.esewa.enabled ? "eSewa" : null,
+    paymentMethods.khalti.enabled ? "Khalti" : null,
+  ].filter((label): label is string => label !== null);
+  const onlineEnabled = onlineLabels.length > 0;
 
   const activeLabel = SHOP_CATEGORIES.find((category) => category.value === activeCategory)?.label;
   const filters = [
@@ -71,7 +85,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 
             <p className="eyebrow text-royal">
               <span aria-hidden="true" className="h-0.5 w-8 bg-royal" />
-              Club store · Demo
+              {USE_MOCK ? "Club store · Demo" : "Club store"}
             </p>
             <h1 className="display mt-4 text-[clamp(3rem,10vw,7rem)] text-navy">
               Wear the{" "}
@@ -137,15 +151,32 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         </div>
       </section>
 
-      {/* Demo notice strip */}
+      <Suspense fallback={null}>
+        <PaymentReturnNotice />
+      </Suspense>
+
+      {/* Store notice strip */}
       <div className="border-b-2 border-navy/10 bg-navy text-white">
         <div className="shell flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2.5 text-sm leading-snug text-white/80">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-yellow" aria-hidden="true" />
-            <span>
-              <strong className="font-semibold text-white">Demo storefront.</strong> No real
-              payments are taken and no orders are shipped. Online payments are demo only.
-            </span>
+            {USE_MOCK ? (
+              <span>
+                <strong className="font-semibold text-white">Demo storefront.</strong> No real
+                payments are taken and no orders are shipped. Online payments are demo only.
+              </span>
+            ) : onlineEnabled ? (
+              <span>
+                <strong className="font-semibold text-white">Secure storefront.</strong> Online
+                payments are verified by the payment provider before an order is confirmed, and Cash
+                on Delivery is available across Nepal.
+              </span>
+            ) : (
+              <span>
+                <strong className="font-semibold text-white">Cash on Delivery storefront.</strong>{" "}
+                Online payments are not enabled right now. Place an order and pay cash on delivery.
+              </span>
+            )}
           </p>
           <div className="flex shrink-0 flex-wrap gap-x-5 gap-y-1 font-condensed text-[0.72rem] font-bold uppercase tracking-[0.14em] text-yellow">
             <span className="inline-flex items-center gap-1.5">
@@ -259,8 +290,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                   Delivery in Nepal
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-navy/65">
-                  Free inside Kathmandu Valley. Rs 200 for the rest of Nepal (demo). Delivery is
-                  confirmed by the service at checkout.
+                  Free inside Kathmandu Valley. Rs 200 for the rest of Nepal. Delivery is confirmed
+                  by the service at checkout.
                 </p>
               </div>
             </div>
@@ -273,8 +304,22 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                   Payment options
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-navy/65">
-                  eSewa, Khalti or Cash on Delivery. eSewa and Khalti are demo options only — no
-                  real money is ever charged.
+                  {USE_MOCK ? (
+                    <>
+                      eSewa, Khalti or Cash on Delivery. eSewa and Khalti are demo options only — no
+                      real money is ever charged.
+                    </>
+                  ) : onlineEnabled ? (
+                    <>
+                      {onlineLabels.join(", ")} or Cash on Delivery. Online payments are completed
+                      on the provider&apos;s secure checkout — we never see your wallet PIN or OTP.
+                    </>
+                  ) : (
+                    <>
+                      Cash on Delivery is available right now. Online payments are not enabled at
+                      the moment.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -287,8 +332,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
                   Simple and private
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-navy/65">
-                  Guest checkout only. We never ask for a wallet PIN, OTP, password or card
-                  details. Read the{" "}
+                  Guest checkout only. We never ask for a wallet PIN, OTP, password or card details
+                  on this site. Read the{" "}
                   <Link href="/delivery-returns" className="font-semibold text-royal underline decoration-2 underline-offset-2 hover:text-navy">
                     delivery &amp; returns policy
                   </Link>

@@ -1,3 +1,5 @@
+import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/lib/types";
+
 export function formatNpr(amount: number): string {
   const value = Number.isFinite(amount) ? Math.round(amount) : 0;
   return `Rs ${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(value)}`;
@@ -44,24 +46,29 @@ export function getInitials(name: string): string {
     .join("");
 }
 
-export const PAYMENT_METHOD_LABELS: Record<"esewa" | "khalti" | "cod", string> = {
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   esewa: "eSewa",
   khalti: "Khalti",
   cod: "Cash on Delivery",
 };
 
-export const ORDER_STATUS_LABELS = {
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   placed: "Order placed",
+  pending: "Awaiting payment",
   confirmed: "Confirmed",
+  processing: "Processing",
   packed: "Packed",
   shipped: "Shipped",
   delivered: "Delivered",
   cancelled: "Cancelled",
-} as const;
+};
 
-export const PAYMENT_STATUS_LABELS = {
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   unpaid: "Unpaid",
-  paid: "Paid (demo)",
+  pending: "Payment pending",
+  paid: "Paid",
   failed: "Failed",
+  cancelled: "Cancelled",
+  expired: "Expired",
   refunded: "Refunded",
-} as const;
+};

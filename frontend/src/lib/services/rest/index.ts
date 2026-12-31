@@ -11,11 +11,13 @@ import type {
   NewsCategory,
   NewsSummary,
   Order,
+  PaymentMethods,
   PlaceOrderInput,
   PlaceOrderResult,
   Player,
   Product,
   ProductCategory,
+  SiteBranding,
   TrackOrderInput,
   UpcomingSchedule,
 } from "@/lib/types";
@@ -43,6 +45,10 @@ async function getOrNull<T>(path: string): Promise<T | null> {
 
 /** REST implementation of the service contract. Base URL comes from NEXT_PUBLIC_API_BASE_URL. */
 export const restApi: Services = {
+  branding: {
+    get: () => apiRequest<SiteBranding>("/settings"),
+  },
+
   club: {
     getClub: () => apiRequest<ClubInfo>("/club"),
   },
@@ -86,6 +92,10 @@ export const restApi: Services = {
       apiRequest<PlaceOrderResult>("/orders", { method: "POST", body: input }),
     trackOrder: (input: TrackOrderInput) =>
       apiRequest<Order>("/orders/track", { method: "POST", body: input }),
+  },
+
+  payments: {
+    getMethods: () => apiRequest<PaymentMethods>("/payments/methods"),
   },
 
   contact: {

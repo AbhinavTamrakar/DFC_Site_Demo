@@ -34,6 +34,10 @@ export function ProductCard({ product, className, dense = false }: ProductCardPr
           <span className="absolute left-2 top-2 bg-navy px-2 py-1 font-condensed text-[0.66rem] font-extrabold uppercase tracking-[0.14em] text-yellow">
             Sold out
           </span>
+        ) : product.badge ? (
+          <span className="absolute left-2 top-2 bg-yellow px-2 py-1 font-condensed text-[0.66rem] font-extrabold uppercase tracking-[0.14em] text-navy">
+            {product.badge}
+          </span>
         ) : null}
         <span className="absolute bottom-0 right-0 bg-navy px-2.5 py-1 font-condensed text-[0.64rem] font-bold uppercase tracking-[0.14em] text-yellow">
           {SHOP_CATEGORY_LABELS[product.category]}

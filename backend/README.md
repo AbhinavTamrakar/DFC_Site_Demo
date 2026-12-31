@@ -1,13 +1,18 @@
 # Dhangadhi FC — Backend API
 
 Laravel 13 + MySQL REST API for the Dhangadhi FC frontend in [`../frontend`](../frontend). It implements
-the 13 storefront endpoints defined in [`../frontend/API_CONTRACT.md`](../frontend/API_CONTRACT.md) and
-adds anonymous page-view tracking plus authenticated admin APIs under `/api/v1/admin`.
+the 13 storefront endpoints defined in [`../frontend/API_CONTRACT.md`](../frontend/API_CONTRACT.md),
+real eSewa ePay v2 and Khalti KPG-2 online payment flows, anonymous page-view tracking and authenticated
+admin APIs under `/api/v1/admin`.
 
-> **Demo-only storefront.** Online payments (`esewa`, `khalti`) are simulated: orders are saved as
-> `paymentStatus: "paid"` with `paymentIsDemo: true`, but no wallet provider is contacted and no money
-> moves. The API never asks for a PIN, OTP or card details. Contact enquiries are stored in the database
-> and no email is sent. Do not enter real payment credentials anywhere in this demo.
+> **Payments.** Online checkout uses real hosted gateways: the browser is redirected to eSewa or Khalti,
+> and the backend verifies the signed callback / server-to-server status before marking an order paid.
+> Gateway credentials are entered by an admin under **Admin → Settings → Payment Gateways**, stored
+> encrypted in `payment_gateways`, and never returned by the API. Online methods are unavailable at
+> checkout until enabled with valid credentials; when unavailable the backend rejects them with
+> `422 payment_gateway_unavailable`. Cash on Delivery stays available and is marked unpaid. The API
+> never asks for a wallet PIN, OTP or card details on this site. Contact enquiries are stored in the
+> database and no email is sent.
 
 ---
 
@@ -87,6 +92,14 @@ npm run dev
 | `DB_DATABASE` | `dhangadhi_fc` | Development database |
 | `DB_USERNAME` / `DB_PASSWORD` | `root` / empty | Local MySQL credentials |
 | `FRONTEND_URLS` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated browser origins allowed by CORS (`config/cors.php`) |
+| `FRONTEND_URL` | first `FRONTEND_URLS` origin | Storefront URL that payment callbacks redirect the browser back to |
+| `PAYMENT_CALLBACK_BASE_URL` | `APP_URL` | Public backend URL shown as the eSewa/Khalti callback base and used for provider callbacks |
+| `PAYMENT_PENDING_TTL_MINUTES` | `30` | Minutes an unpaid online order keeps stock reserved before `payments:expire` cancels it |
+| `PAYMENT_HTTP_TIMEOUT_SECONDS` | `15` | Timeout for gateway API calls |
+| `PAYMENT_CALLBACK_RATE_LIMIT_PER_MINUTE` | `120` | Rate limit for public payment callback routes |
+| `ESEWA_SANDBOX_FORM_URL` / `ESEWA_SANDBOX_STATUS_URL` | eSewa RC endpoints | Optional eSewa sandbox endpoint overrides |
+| `ESEWA_LIVE_FORM_URL` / `ESEWA_LIVE_STATUS_URL` | eSewa production endpoints | Optional eSewa live endpoint overrides |
+| `KHALTI_SANDBOX_BASE_URL` / `KHALTI_LIVE_BASE_URL` | Khalti dev/production API | Optional Khalti endpoint overrides |
 | `ORDER_TRACKING_TOKEN_TTL_DAYS` | `30` | Lifetime of the one-time tracking token |
 | `RATE_LIMIT_ORDERS_PER_MINUTE` | `20` | `POST /api/v1/orders` per IP |
 | `RATE_LIMIT_TRACKING_PER_MINUTE` | `30` | `POST /api/v1/orders/track` per IP |
@@ -95,8 +108,28 @@ npm run dev
 | `CACHE_STORE` | `file` | Stores rate-limiter counters (use a shared store such as Redis with multiple app servers) |
 
 Store settings (currency, limits, delivery zones/fees, rate limits, display timezone) live in
-[`config/commerce.php`](config/commerce.php). CORS settings live in [`config/cors.php`](config/cors.php):
-`GET`/`POST`/`OPTIONS`, `Content-Type`/`Accept` headers, `FRONTEND_URLS` origins, credentials disabled.
+[`config/commerce.php`](config/commerce.php). Payment timing and provider endpoints live in
+[`config/payments.php`](config/payments.php); gateway keys are **not** env variables — they are entered
+in the admin panel and stored encrypted with `APP_KEY` in `payment_gateways`. CORS settings live in
+[`config/cors.php`](config/cors.php): `GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`OPTIONS`,
+`Content-Type`/`Accept`/`Authorization` headers, `FRONTEND_URLS` (+ optional `FRONTEND_URL`) origins,
+credentials disabled.
+
+### Online payment setup
+
+1. Run `php artisan migrate` (creates `payment_gateways` and `payment_transactions`).
+2. Sign in to the admin panel and open **Settings → Payment Gateways**.
+3. For **eSewa**, enter the product code (merchant code; `EPAYTEST` in sandbox) and secret key, choose
+   `sandbox` or `live`, and enable it. The panel shows the exact callback URL to register; eSewa calls
+   `GET /api/v1/payments/esewa/success` and the failure URL is `GET /api/v1/payments/esewa/failure`.
+4. For **Khalti**, enter the secret key, choose `sandbox` or `live`, and enable it. Khalti's hosted
+   checkout returns to `GET /api/v1/payments/khalti/return`, where the backend verifies the payment.
+5. In production, run the scheduler every minute (`* * * * * php artisan schedule:run`) so the
+   `payments:expire` command cancels unpaid online orders after `PAYMENT_PENDING_TTL_MINUTES` and
+   restores their reserved stock. Run it manually with `php artisan payments:expire`.
+6. Set `APP_URL`, `PAYMENT_CALLBACK_BASE_URL`, `FRONTEND_URL` and `FRONTEND_URLS` to HTTPS production
+   URLs. Secrets are never returned by the admin API; submitting a blank secret keeps the existing key,
+   and `clear_secret` removes it (disabling the gateway).
 
 PHPUnit uses the `dhangadhi_fc_test` database configured in [`phpunit.xml`](phpunit.xml) and keeps
 `DB_PASSWORD` from `.env`; it never touches `dhangadhi_fc`.
@@ -119,12 +152,18 @@ All routes are prefixed with `/api/v1`.
 | `GET` | `/products?category=` | Merchandise list; optional case-sensitive `jerseys`, `fanwear`, `accessories` filter |
 | `GET` | `/products/{slug}` | Single product with live stock; 404 for unknown slug (case-sensitive) |
 | `POST` | `/cart/quote` | Server-priced quote for cart items + optional delivery zone |
-| `POST` | `/orders` | Place a guest order; re-prices, reserves stock, returns order + one-time tracking token |
+| `POST` | `/orders` | Place a guest order; re-prices, reserves stock, returns order + one-time tracking token (+ `payment` redirect instructions for configured online gateways) |
 | `POST` | `/orders/track` | Look up an order by order number plus phone **or** tracking token |
+| `GET` | `/payments/methods` | Public availability of `esewa`, `khalti` and `cod` (enabled + sandbox/live mode) |
+| `GET` | `/payments/esewa/success` | eSewa success callback: verifies the signed `data` payload and provider status, updates order/payment, then redirects to the storefront |
+| `GET` | `/payments/esewa/failure` | eSewa failure callback: marks the attempt failed/cancelled, releases reserved stock and redirects |
+| `GET` | `/payments/khalti/return` | Khalti return URL: verifies via server-side lookup (`pidx`) and redirects with the result |
 | `POST` | `/contact` | Store a contact enquiry; returns a `DFC-MSG-####` reference (no email sent) |
 | `POST` | `/analytics/events` | Record an anonymous public `page_view` for admin traffic analytics (no IP/PII stored; `/admin` paths ignored) |
 
-Authenticated admin routes live under `/api/v1/admin` (Sanctum bearer token + `is_admin`). `GET /api/v1/admin/dashboard` returns the existing counts/recent orders plus `analytics` (all-time views, unique visitors, today's views, shop views, 14-day daily visitor/view series) and `shop` (orders today/7 days, items bought, revenue, stock totals and per-product stock/units bought).
+Payment callbacks return a JSON `data` envelope when the caller expects JSON, otherwise they redirect the
+browser to `{FRONTEND_URL}/shop?payment=success|pending|failed|cancelled&order=<orderNumber>&gateway=<gateway>`.
+Authenticated admin routes live under `/api/v1/admin` (Sanctum bearer token + `is_admin`). `GET /api/v1/admin/dashboard` returns the existing counts/recent orders plus `analytics` (all-time views, unique visitors, today's views, shop views, 14-day daily visitor/view series) and `shop` (orders today/7 days, items bought, revenue, stock totals and per-product stock/units bought). `GET /api/v1/admin/payment-gateways` lists eSewa/Khalti metadata (never secrets); `PUT /api/v1/admin/payment-gateways/{esewa|khalti}` updates `enabled`, `mode`, `merchant_code` (eSewa) and `secret_key` / `clear_secret`. Admin order APIs include `payment_method`, `payment_status`, `payment_is_demo`, `payment_reference`, `provider_reference` and the `payments` attempt list.
 
 ### Envelopes and HTTP behaviour
 
@@ -157,9 +196,21 @@ code and exhaustive business rules.
 - **Order placement.** Re-quotes inside a database transaction with `lockForUpdate`, decrements stock
   atomically, and rolls back stock and rows if anything fails. Order numbers are unique
   `DFC-YYYY-####`; order dates use the UTC year.
-- **Payments (demo).** `esewa` and `khalti` → `paymentStatus: "paid"`, `paymentIsDemo: true`, timeline
-  message says no real money was charged. `cod` → `paymentStatus: "unpaid"`, `paymentIsDemo: true`,
-  cash collected on delivery. No payment gateway is integrated.
+- **Payments.** Online methods (`esewa`, `khalti`) require an enabled gateway with a saved secret (and
+  eSewa merchant code); otherwise `POST /orders` returns `422 payment_gateway_unavailable`. Online orders
+  start `status: "pending"`, `paymentStatus: "pending"`, `paymentIsDemo: false` and reserve stock while
+  the customer pays. The response includes `payment` (`{ type: "form_post", url, fields }` for eSewa's
+  signed form POST or `{ type: "redirect", url }` for Khalti's hosted checkout). The backend verifies the
+  provider callback/status before marking an order `confirmed` + `paid`; failed, cancelled or expired
+  attempts cancel the order and restore stock once. Pending attempts older than
+  `PAYMENT_PENDING_TTL_MINUTES` are expired by the scheduled `payments:expire` command
+  (`routes/console.php`, every five minutes). eSewa callback/status mismatches (reference, signature,
+  product code, amount) are rejected without confirming the order; if the status API is unreachable a
+  validly signed COMPLETE callback is accepted. Khalti returns are verified with a server-side lookup by
+  `pidx` and the `pidx` is kept as the transaction's provider reference. Payment attempts live in
+  `payment_transactions` keyed by a unique `reference`. `cod` orders are confirmed immediately with
+  `paymentStatus: "unpaid"` and `paymentIsDemo: false`. The in-browser mock frontend keeps its own demo
+  payments (`paymentIsDemo: true`); no real gateway is contacted there.
 - **Guest tracking.** `POST /orders` returns a 64-character hex token once. Only its SHA-256 hash is
   stored, with a 30-day expiry (`ORDER_TRACKING_TOKEN_TTL_DAYS`). Tracking accepts the order number
   (case-insensitive) plus either a matching phone number (punctuation-insensitive) or the token. Unknown
@@ -198,16 +249,20 @@ php artisan test
 
 The suite runs against the MySQL **`dhangadhi_fc_test`** database from `phpunit.xml` (make sure it exists
 and `.env` has working credentials). `RefreshDatabase` migrates and seeds it for each test; your
-`dhangadhi_fc` development data is untouched. Current suite: **54 tests / 896 assertions**, covering:
+`dhangadhi_fc` development data is untouched. Current suite: **67 tests / 1103 assertions**, covering:
 
 - Catalog reads: club, squad, results, upcoming schedule, matches, news list/detail and product
   list/detail, including case-sensitive category filters and slug 404s.
 - Cart quotes: server pricing, delivery zones/fees, empty bag, ignored client totals, invalid sizes,
   per-line stock issues, combined duplicate-line stock, invalid quantities, line limit (30), invalid
   zone, non-list items and malformed JSON.
-- Orders: online-demo (eSewa/Khalti) vs COD, backend-only pricing/status, validation error codes,
-  cart-not-ready details, unique numbers/tokens, one-time plaintext token with hashed storage, atomic
-  stock decrement, rollback on failure, and rate limiting.
+- Orders: real online initiation (eSewa/Khalti) vs COD, unconfigured-gateway rejection, backend-only
+  pricing/status, validation error codes, cart-not-ready details, unique numbers/tokens, one-time
+  plaintext token with hashed storage, atomic stock decrement, rollback on failure, and rate limiting.
+- Payments: public method availability, admin gateway settings + secret concealment/preservation/clear,
+  eSewa initiate/callback signature + amount/reference/product-code/status mismatches/failure, Khalti
+  initiate/return/pending/cancel/amount mismatch/initiation failure, callback idempotency, stock
+  restoration, pending-expiry command, and admin order payment summaries.
 - Tracking: token/phone/order-number matching, case and punctuation normalisation, generic 404 for
   unknown order vs wrong phone/token, token expiry fallback to phone, malformed JSON and rate limiting.
 - Contact: persistence and `DFC-MSG-####` reference, optional phone, validation codes, no mail sent,
@@ -221,32 +276,39 @@ and `.env` has working credentials). `RefreshDatabase` migrates and seeds it for
 
 ## Production notes
 
-This backend is a demo-ready API, not a production payments system. Before exposing it publicly:
+Before exposing this backend publicly:
 
 - Set `APP_ENV=production`, `APP_DEBUG=false`, a fresh `APP_KEY`, HTTPS `APP_URL`, and least-privilege
   MySQL credentials; run `php artisan config:cache` / `route:cache` and serve through nginx/Apache +
   PHP-FPM (do not use `artisan serve`).
 - Restrict `FRONTEND_URLS` to the real storefront origin(s). CORS is not authentication.
 - Use a shared cache store (e.g. Redis) for rate limiting across multiple app instances.
-- Replace the demo payment branch in `OrderService` with a real server-to-server gateway integration
-  (hosted checkout / signed webhooks). Never collect PIN, OTP or card data in this app. Keep order status
-  and payment status updates server-side.
+- Run the scheduler (`schedule:run` every minute) so unpaid online orders expire and release stock;
+  configure `FRONTEND_URL`, `PAYMENT_CALLBACK_BASE_URL` and `FRONTEND_URLS` with HTTPS production URLs,
+  then enter live eSewa/Khalti credentials in **Admin → Settings → Payment Gateways**.
+- Payment callbacks are verified server-side (eSewa signature/status, Khalti lookup) and are rate
+  limited. Never collect PIN, OTP or card data in this app, and keep order/payment status updates
+  server-side. Refunds and post-cancellation payments (for example a payment confirmed after the pending
+  timeout) are flagged in the order timeline for manual follow-up rather than refunded automatically.
 - Wire `ContactController` to a real mailer/CRM if enquiries should notify the club.
-- Out of scope here and still needed for real operations: authentication/admin tooling, order fulfilment
-  and status transitions beyond the initial `confirmed` state, refunds, stock restocking, a real
-  email/notification pipeline, monitoring and backups. Never run `migrate:fresh` in production.
+- Out of scope here and still needed for real operations: authentication/admin tooling, automated
+  refunds, carrier integration, a real email/notification pipeline, monitoring and backups. Never run
+  `migrate:fresh` in production.
 
 ---
 
 ## Project layout
 
-- `routes/api.php` — all 13 routes under `/api/v1` and their throttle middleware
+- `routes/api.php` — public storefront/payment routes and admin routes under `/api/v1` with throttle middleware
+- `routes/console.php` — schedules `payments:expire` every five minutes
 - `bootstrap/app.php` — API prefix, JSON-body validation, response headers and error-envelope rendering
-- `app/Http/Controllers` — thin controllers per resource
+- `app/Http/Controllers` — thin controllers per resource, including `PaymentController` and admin `PaymentGatewayController`
 - `app/Services/CartQuoteService.php` — quoting, delivery fees, per-line stock/quantity issues
-- `app/Services/OrderService.php` — transactional order placement and guest tracking
+- `app/Services/OrderService.php` — transactional order placement, pending-payment cancellation/stock restore and guest tracking
+- `app/Services/Payments` — `PaymentGatewayManager`, `EsewaGateway`, `KhaltiGateway`, `PaymentService`
+- `app/Console/Commands/ExpirePendingPayments.php` — `payments:expire` command
 - `app/Http/Resources` — camelCase serializers matching the frontend TypeScript types and contract
-- `app/Models` + `database/migrations` — Eloquent models and schema
+- `app/Models` + `database/migrations` — Eloquent models, encrypted gateway credentials and payment transactions
 - `database/seeders` — exact seed content
-- `tests/Feature` — feature tests (`ApiTestCase` plus catalog, cart, order, contact and CORS suites)
-- `config/commerce.php`, `config/cors.php` — store rules and CORS allowlist
+- `tests/Feature` — feature tests (`ApiTestCase` plus catalog, cart, order, payment, contact and CORS suites)
+- `config/commerce.php`, `config/payments.php`, `config/cors.php` — store rules, payment settings and CORS allowlist
